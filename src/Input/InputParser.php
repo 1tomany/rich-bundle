@@ -77,7 +77,7 @@ readonly class InputParser implements InputParserInterface
         Request $request,
         string $type,
         array $defaultData = [],
-        bool $validate = false,
+        bool $validateInput = false,
     ): InputInterface {
         // Initialize the data
         $this->data->replace([]);
@@ -240,7 +240,7 @@ readonly class InputParser implements InputParserInterface
             throw new ValidationFailedException($input, $violations);
         }
 
-        if (true === $validate) {
+        if ($validateInput) {
             $this->validate($input);
         }
 
