@@ -385,9 +385,9 @@ You can also combine chained sources. For example, you can have both a `#[Source
 
 #### Additional property source arguments
 
-Each source attribute has boolean `$trim` and `$nullify` arguments as well. By default, `$trim` is `true` and `$nullify` is `false`. When `$trim` is `true`, the resolver will convert any scalar value to a string and run the `trim()` function in it. The value will then be coerced back to the type specified by the property of the input class during denormalization.
+Each source attribute has `trim` and `nullify` arguments as well. By default, `trim` is `true` and `nullify` is `false`. When `trim` is `true`, the resolver will convert any scalar value to a string and run the `trim()` function in it. The value will then be coerced back to the type specified by the property of the input class during denormalization.
 
-When `$nullify` is `true`, the resolver will convert any scalar value to `null` if the value is exactly an empty string. The underlying property must also allow null values, otherwise an `OneToMany\RichBundle\ValueResolver\Exception\PropertyIsNotNullableException` exception is thrown.
+When `nullify` is `true`, the resolver will convert any scalar value to `null` if the value is exactly an empty string. The underlying property must also allow null values, otherwise an `OneToMany\RichBundle\ValueResolver\Exception\PropertyIsNotNullableException` exception is thrown.
 
 Take the following input class as an example:
 
@@ -454,7 +454,7 @@ The following request content would be decoded correctly.
 4. `UpdateAccountInput::$pin` would have the value `int(8891)` because `trim` is `true`.
 5. `UpdateAccountInput::$birth` would have the value `NULL` because `trim` and `nullify` are true. After being trimmed, the value is identical to an empty string and is nullified.
 
-However, if an empty string was used for the value of the key `name` the request, a `OneToMany\RichBundle\Exception\HttpException` would be thrown because the `$name` property is not nullable, yet the source was explicitly set to nullify the value.
+However, if an empty string was used for the value of the key `name` the request, a `OneToMany\RichBundle\Exception\HttpException` would be thrown because the `name` property is not nullable, yet the source was explicitly set to nullify the value.
 
 You should only set `nullify` to `true` on properties that are nullable, and `nullify` is `false` by default.
 
