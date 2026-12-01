@@ -112,7 +112,7 @@ readonly class InputParser implements InputParserInterface
             }
         }
 
-        $requestData = new ParameterBag($requestData); // @phpstan-ignore-line
+        $requestData = new ParameterBag($requestData);
 
         // Read the properties from the class
         $class = new \ReflectionClass($type);
