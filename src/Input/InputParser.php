@@ -7,6 +7,8 @@ use OneToMany\RichBundle\Attribute\PropertySource;
 use OneToMany\RichBundle\Attribute\SourceAttributesBag;
 use OneToMany\RichBundle\Attribute\SourceContainer;
 use OneToMany\RichBundle\Attribute\SourceContent;
+use OneToMany\RichBundle\Attribute\SourceCookie;
+use OneToMany\RichBundle\Attribute\SourceCookieBag;
 use OneToMany\RichBundle\Attribute\SourceFile;
 use OneToMany\RichBundle\Attribute\SourceHeader;
 use OneToMany\RichBundle\Attribute\SourceHeadersBag;
@@ -114,6 +116,14 @@ readonly class InputParser implements InputParserInterface
 
         $requestData = new ParameterBag($requestData);
 
+        if ($request->attributes->has('_route_params')) {
+            $routeParams = $request->attributes->get('_route_params');
+        }
+
+        if (!is_array($routeParams ?? null)) {
+            $routeParams = [];
+        }
+
         // Read the properties from the class
         $class = new \ReflectionClass($type);
 
@@ -136,6 +146,14 @@ readonly class InputParser implements InputParserInterface
 
                 if ($source instanceof SourceContent) {
                     $this->appendProperty($property, $source, $request->getContent());
+                }
+
+                if ($source instanceof SourceCookie && $request->cookies->has($name)) {
+                    $this->appendProperty($property, $source, $request->cookies->get($name));
+                }
+
+                if ($source instanceof SourceCookieBag) {
+                    $this->appendProperty($property, $source, $request->cookies->all());
                 }
 
                 if ($source instanceof SourceFile && $request->files->has($name)) {
@@ -171,12 +189,8 @@ readonly class InputParser implements InputParserInterface
                     $this->appendProperty($property, $source, $request->request->all());
                 }
 
-                if ($source instanceof SourceRoute) {
-                    $routeParams ??= $request->attributes->get('_route_params');
-
-                    if (is_array($routeParams) && isset($routeParams[$name])) {
-                        $this->appendProperty($property, $source, $routeParams[$name]);
-                    }
+                if ($source instanceof SourceRoute && isset($routeParams[$name])) {
+                    $this->appendProperty($property, $source, $routeParams[$name]);
                 }
 
                 if ($source instanceof SourceServer) {
