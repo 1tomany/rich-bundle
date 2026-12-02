@@ -321,11 +321,12 @@ The `Request` class below refers to the `Symfony\Component\HttpFoundation\Reques
 - `#[SourceFile('avatar')]` Fetches a file named `avatar`. The property should be type hinted with the `Symfony\Component\HttpFoundation\File\UploadedFile` class. The `trim` and `nullify` arguments are ignored.
 - `#[SourceHeader('Content-Type')]` Fetches the `Content-Type` header. The name is not case-sensitive, and underscores and dashes can be swapped: `CONTENT_TYPE` would result in the same value.
 - `#[SourceHeadersBag]` Returns the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceIpAddress]` Returns [client's IP address](https://github.com/symfony/symfony/blob/8.2/src/Symfony/Component/HttpFoundation/Request.php#L920).
+- `#[SourceIpAddress]` Returns the value from `Request::getClientIp()`. The `name` argument is ignored.
 - `#[SourceQuery('id')]` Fetches a value named `id` from the query string.
 - `#[SourceQueryBag]` Returns the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
 - `#[SourceRequest('user')]` Fetches a value named `user` from the request content. This bundle uses HTTP content negotiation via the `Content-Type` header to attempt to determine the type of content submitted. A standard Symfony installation allows you to use `form`, `json`, and `xml` formats by default.
 - `#[SourceRequestBag]` Returns the request [`request`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
+- `#[SourceRequestUri]` Returns the value from `Request::getUri()`.
 - `#[SourceRoute('productId')]` Fetches a route parameter named `productId`.
 - `#[SourceServer('REQUEST_URI')]` Fetches a value named `REQUEST_URI` from the server parameters. Unlike the `#[SourceHeader]` attribute, this attribute **is** case sensitive and underscores and hyphens are not interchangeable.
 - `#[SourceQueryBag]` Returns the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
