@@ -17,6 +17,7 @@ use OneToMany\RichBundle\Attribute\SourceQuery;
 use OneToMany\RichBundle\Attribute\SourceQueryBag;
 use OneToMany\RichBundle\Attribute\SourceRequest;
 use OneToMany\RichBundle\Attribute\SourceRequestBag;
+use OneToMany\RichBundle\Attribute\SourceRequestUri;
 use OneToMany\RichBundle\Attribute\SourceRoute;
 use OneToMany\RichBundle\Attribute\SourceServer;
 use OneToMany\RichBundle\Attribute\SourceServerBag;
@@ -34,7 +35,10 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Serializer\Encoder\DecoderInterface;
 use Symfony\Component\Serializer\Exception\ExceptionInterface as SerializerExceptionInterface;
 use Symfony\Component\Serializer\Exception\MissingConstructorArgumentsException;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
+use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 use Symfony\Component\Serializer\Normalizer\DenormalizerInterface;
+use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -189,6 +193,10 @@ readonly class InputParser implements InputParserInterface
                     $this->appendProperty($property, $source, $request->request->all());
                 }
 
+                if ($source instanceof SourceRequestUri) {
+                    $this->appendProperty($property, $source, $request->getUri());
+                }
+
                 if ($source instanceof SourceRoute && isset($routeParams[$name])) {
                     $this->appendProperty($property, $source, $routeParams[$name]);
                 }
@@ -217,9 +225,9 @@ readonly class InputParser implements InputParserInterface
 
         try {
             $input = $this->serializer->denormalize($this->data->all(), $type, null, [
-                'datetime_format' => null,
-                'disable_type_enforcement' => true,
-                'filter_bool' => true,
+                DateTimeNormalizer::FORMAT_KEY => null,
+                ObjectNormalizer::DISABLE_TYPE_ENFORCEMENT => true,
+                ObjectNormalizer::FILTER_BOOL => true,
             ]);
         } catch (\Throwable $e) {
             $message = 'Parsing the request failed because it is is malformed and could not be mapped correctly.';
