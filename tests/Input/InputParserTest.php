@@ -272,12 +272,12 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestQueryAllowsNameToDifferFromPropertyName(): void
     {
-        $class = new class(id: 0) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery(
                     name: 'userId',
                 )]
-                public int $id,
+                public int $id = 0,
             ) {
             }
 
@@ -299,13 +299,13 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestQueryAllowsArrayValues(): void
     {
-        $class = new class(tags: null) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 /**
                  * @var ?list<non-empty-string>
                  */
                 #[MapRequestQuery]
-                public ?array $tags,
+                public ?array $tags = null,
             ) {
             }
 
@@ -327,12 +327,12 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestCallsDefinedCallbackFunction(): void
     {
-        $class = new class(name: '') implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery(
                     callback: 'str_rot13',
                 )]
-                public string $name,
+                public string $name = '',
             ) {
             }
 
@@ -360,32 +360,27 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestTrimsNonNullScalarValues(): void
     {
-        $class = new class(
-            id: 0,
-            name: '',
-            dob: new \DateTimeImmutable(),
-            notes: '',
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery(
                     trim: true,
                 )]
-                public int $id,
+                public int $id = 0,
 
                 #[MapRequestQuery(
                     trim: true,
                 )]
-                public string $name,
+                public string $name = '',
 
                 #[MapRequestQuery(
                     trim: true,
                 )]
-                public \DateTimeImmutable $dob,
+                public \DateTimeImmutable $dob = new \DateTimeImmutable(),
 
                 #[MapRequestQuery(
                     trim: false,
                 )]
-                public string $notes,
+                public string $notes = '',
             ) {
             }
 
@@ -430,13 +425,13 @@ final class InputParserTest extends TestCase
     {
         $this->expectExceptionObject(HttpException::create(400, 'Parsing the request failed because the property "name" is not nullable.'));
 
-        $class = new class(name: '') implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery(
                     trim: true,
                     nullify: true,
                 )]
-                public string $name,
+                public string $name = '',
             ) {
             }
 
@@ -455,12 +450,12 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestDoesNotNullifyEmptyIntegerProperties(): void
     {
-        $class = new class(uId: null) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?int $uId,
+                public ?int $uId = null,
             ) {
             }
 
@@ -485,30 +480,25 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestNullifiesNullablePropertiesIfValueIsEmptyString(): void
     {
-        $class = new class(
-            id: 0,
-            age: null,
-            name: null,
-            color: null,
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery]
-                public int $id,
+                public int $id = 0,
 
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?int $age,
+                public ?int $age = null,
 
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?string $name,
+                public ?string $name = null,
 
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?string $color,
+                public ?string $color = null,
             ) {
             }
 
@@ -539,13 +529,13 @@ final class InputParserTest extends TestCase
             'age' => random_int(1, 100),
         ];
 
-        $class = new class(name: '', age: 0) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestPayload]
-                public string $name,
+                public string $name = '',
 
                 #[MapRequestPayload]
-                public int $age,
+                public int $age = 0,
             ) {
             }
 
@@ -575,10 +565,10 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestContent(): void
     {
-        $class = new class(content: '') implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestContent]
-                public string $content,
+                public string $content = '',
             ) {
             }
 
@@ -605,26 +595,22 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestHeader(): void
     {
-        $class = new class(
-            accept: null,
-            type: null,
-            userId: null,
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestHeader(
                     name: 'ACCEPT',
                 )]
-                public ?string $accept,
+                public ?string $accept = null,
 
                 #[MapRequestHeader(
                     name: 'content-type',
                 )]
-                public ?string $type,
+                public ?string $type = null,
 
                 #[MapRequestHeader(
                     name: 'x-user',
                 )]
-                public ?string $userId,
+                public ?string $userId = null,
             ) {
             }
 
@@ -671,16 +657,13 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestPayloadUsingFormData(): void
     {
-        $class = new class(
-            name: '',
-            email: '',
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestPayload]
-                public string $name,
+                public string $name = '',
 
                 #[MapRequestPayload]
-                public string $email,
+                public string $email = '',
             ) {
             }
 
@@ -708,16 +691,13 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestPayloadUsingJsonData(): void
     {
-        $class = new class(
-            name: '',
-            email: '',
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestPayload]
-                public string $name,
+                public string $name = '',
 
                 #[MapRequestPayload]
-                public string $email,
+                public string $email = '',
             ) {
             }
 
@@ -749,50 +729,43 @@ final class InputParserTest extends TestCase
 
     public function testMappingAllValuesFromRequestBags(): void
     {
-        $class = new class(
-            attributes: [],
-            cookies: [],
-            headers: [],
-            query: [],
-            request: [],
-            server: [],
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestAttribute(all: true)]
-                public array $attributes,
+                public array $attributes = [],
 
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestCookie(all: true)]
-                public array $cookies,
+                public array $cookies = [],
 
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestHeader(all: true)]
-                public array $headers,
+                public array $headers = [],
 
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestQuery(all: true)]
-                public array $query,
+                public array $query = [],
 
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestPayload(all: true)]
-                public array $request,
+                public array $request = [],
 
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestServer(all: true)]
-                public array $server,
+                public array $server = [],
             ) {
             }
 
@@ -847,13 +820,13 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestPayloadAllUsingJsonData(): void
     {
-        $class = new class(data: []) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 /**
                  * @var array<string, mixed>
                  */
                 #[MapRequestPayload(all: true)]
-                public array $data,
+                public array $data = [],
             ) {
             }
 
@@ -971,10 +944,10 @@ final class InputParserTest extends TestCase
     public static function providerInputWithAllArgumentOnNonArrayProperty(): \Generator
     {
         yield 'MapRequestAttribute' => [
-            new class(value: false) implements InputInterface {
+            new class implements InputInterface {
                 public function __construct(
                     #[MapRequestAttribute(all: true)]
-                    public bool $value,
+                    public bool $value = false,
                 ) {
                 }
 
@@ -986,10 +959,10 @@ final class InputParserTest extends TestCase
         ];
 
         yield 'MapRequestCookie' => [
-            new class(value: '') implements InputInterface {
+            new class implements InputInterface {
                 public function __construct(
                     #[MapRequestCookie(all: true)]
-                    public string $value,
+                    public string $value = '',
                 ) {
                 }
 
@@ -1001,10 +974,10 @@ final class InputParserTest extends TestCase
         ];
 
         yield 'MapRequestHeader' => [
-            new class(value: null) implements InputInterface {
+            new class implements InputInterface {
                 public function __construct(
                     #[MapRequestHeader(all: true)]
-                    public ?string $value,
+                    public ?string $value = null,
                 ) {
                 }
 
@@ -1016,10 +989,10 @@ final class InputParserTest extends TestCase
         ];
 
         yield 'MapRequestPayload' => [
-            new class(value: 0) implements InputInterface {
+            new class implements InputInterface {
                 public function __construct(
                     #[MapRequestPayload(all: true)]
-                    public int $value,
+                    public int $value = 0,
                 ) {
                 }
 
@@ -1031,13 +1004,13 @@ final class InputParserTest extends TestCase
         ];
 
         yield 'MapRequestQuery' => [
-            new class(value: []) implements InputInterface {
+            new class implements InputInterface {
                 public function __construct(
                     /**
                      * @var array<string, mixed>|string
                      */
                     #[MapRequestQuery(all: true)]
-                    public array|string $value,
+                    public array|string $value = [],
                 ) {
                 }
 
@@ -1049,13 +1022,13 @@ final class InputParserTest extends TestCase
         ];
 
         yield 'MapRequestServer' => [
-            new class(value: new \ArrayObject()) implements InputInterface {
+            new class implements InputInterface {
                 public function __construct(
                     /**
                      * @var \ArrayObject<string, mixed>
                      */
                     #[MapRequestServer(all: true)]
-                    public \ArrayObject $value,
+                    public \ArrayObject $value = new \ArrayObject(),
                 ) {
                 }
 
@@ -1103,18 +1076,15 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestServer(): void
     {
-        $class = new class(
-            request_uri: '',
-            serverName: '',
-        ) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestServer]
-                public string $request_uri,
+                public string $request_uri = '',
 
                 #[MapRequestServer(
                     name: 'SERVER_NAME',
                 )]
-                public string $serverName,
+                public string $serverName = '',
             ) {
             }
 
