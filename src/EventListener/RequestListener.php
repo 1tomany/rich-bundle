@@ -18,23 +18,14 @@ use Symfony\Component\Serializer\SerializerInterface;
 
 use function array_filter;
 use function array_map;
-use function bin2hex;
 use function get_debug_type;
 use function implode;
 use function in_array;
-use function max;
-use function random_bytes;
 use function sprintf;
 use function stripos;
-use function strtolower;
 
 final readonly class RequestListener implements EventSubscriberInterface
 {
-    /**
-     * @var non-empty-lowercase-string
-     */
-    private string $requestId;
-
     /**
      * @param non-empty-list<non-empty-lowercase-string> $acceptFormats
      * @param non-empty-list<non-empty-lowercase-string> $contentTypeFormats
@@ -46,7 +37,6 @@ final readonly class RequestListener implements EventSubscriberInterface
         private array $contentTypeFormats = ['form', 'json'],
         private string $serializedUriPrefix = '/api',
     ) {
-        $this->requestId = $this->generateRequestId();
     }
 
     /**
@@ -80,9 +70,6 @@ final readonly class RequestListener implements EventSubscriberInterface
         if (!$event->isMainRequest()) {
             return;
         }
-
-        // Add the randomly generated request ID to the request attributes
-        $event->getRequest()->attributes->set('_rich_request_id', $this->requestId);
 
         if ($this->isSerializableRequest($event->getRequest())) {
             $format = $event->getRequest()->getPreferredFormat(null);
@@ -129,8 +116,6 @@ final readonly class RequestListener implements EventSubscriberInterface
         if ($this->isSerializableRequest($event->getRequest())) {
             $event->getResponse()->setVary(['Accept']);
         }
-
-        $event->getResponse()->headers->set('x-rich-request-id', $this->requestId);
     }
 
     public function onKernelException(ExceptionEvent $event): void
@@ -145,16 +130,6 @@ final readonly class RequestListener implements EventSubscriberInterface
         if ($this->isSerializableRequest($event->getRequest())) {
             $event->setResponse($this->serializeResponse($event->getRequest(), $error, [], $error->getStatus(), $error->getHeaders()));
         }
-    }
-
-    /**
-     * @param positive-int $bytes
-     *
-     * @return non-empty-lowercase-string
-     */
-    private function generateRequestId(int $bytes = 8): string
-    {
-        return strtolower(bin2hex(random_bytes(max(4, $bytes))));
     }
 
     private function isSerializableRequest(Request $request): bool

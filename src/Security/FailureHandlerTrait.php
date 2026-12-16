@@ -11,16 +11,17 @@ use Symfony\Component\Security\Core\Exception\AuthenticationException;
 trait FailureHandlerTrait
 {
     /**
-     * This method throws the original AuthenticationException to
-     * allow the user to invoke their own handler. Without it, the
-     * default Symfony exception handler is invoked and formats the
-     * response. By throwing the exception, we ensure that all API
-     * responses are consistently formatted.
+     * Throwing the exception, instead of returning a response, lets the
+     * API exception listener format this error like every other response.
+     *
+     * @see Symfony\Component\Security\Http\Authenticator\AuthenticatorInterface
      *
      * @throws HttpExceptionInterface
      */
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): never
-    {
+    public function onAuthenticationFailure(
+        Request $request,
+        AuthenticationException $exception,
+    ): never {
         throw HttpException::fromStatusCode(Response::HTTP_UNAUTHORIZED, $exception->getMessage(), $exception, code: Response::HTTP_UNAUTHORIZED);
     }
 }

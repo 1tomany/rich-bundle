@@ -2,6 +2,7 @@
 
 namespace OneToMany\RichBundle\Exception\Trait;
 
+use function implode;
 use function lcfirst;
 use function trim;
 
