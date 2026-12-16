@@ -10,6 +10,7 @@ use OneToMany\RichBundle\Attribute\MapRequestHeader;
 use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Attribute\MapRequestQuery;
 use OneToMany\RichBundle\Attribute\MapRequestServer;
+use OneToMany\RichBundle\Attribute\MapRouteParameter;
 use OneToMany\RichBundle\Attribute\PropertyIgnored;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
@@ -17,9 +18,6 @@ use OneToMany\RichBundle\Contract\Input\InputParserInterface;
 use OneToMany\RichBundle\Exception\HttpException;
 use OneToMany\RichBundle\Exception\RuntimeException;
 use OneToMany\RichBundle\Input\InputParser;
-use OneToMany\RichBundle\Tests\Input\Fixtures\Input\SourceRequestBagInput;
-use OneToMany\RichBundle\Tests\Input\Fixtures\Input\SourceRouteInput;
-use OneToMany\RichBundle\Tests\Input\Fixtures\Input\SourceServerInput;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Group;
@@ -183,12 +181,15 @@ final class InputParserTest extends TestCase
 
     public function testParsingInputUsesDefaultValueIfNotMapped(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery]
-            public int $id;
+        $class = new class(id: 0) implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery]
+                public int $id,
 
-            #[MapRequestQuery]
-            public string $name = 'Modesto';
+                #[MapRequestQuery]
+                public string $name = 'Modesto',
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -214,12 +215,15 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestOverwritesDefaultValueIfMapped(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery]
-            public int $id;
+        $class = new class(id: 0) implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery]
+                public int $id,
 
-            #[MapRequestQuery]
-            public string $name = 'Modesto';
+                #[MapRequestQuery]
+                public string $name = 'Modesto',
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -257,12 +261,9 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $query = [
+        $request = new Request(query: [
             'name' => 'Vic',
-        ];
-
-        $request = new Request(query: $query);
-        $this->assertTrue($request->query->has('name'));
+        ]);
 
         $input = $this->createInputParser()->parse($request, $class::class);
 
@@ -270,13 +271,16 @@ final class InputParserTest extends TestCase
         $this->assertEquals($class->name, $input->name);
     }
 
-    public function testParsingRequestAllowsSourceToUseDifferentNameThanPropertyName(): void
+    public function testMappingRequestQueryAllowsNameToDifferFromPropertyName(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery(
-                name: 'userId',
-            )]
-            public int $id;
+        $class = new class(id: 0) implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery(
+                    name: 'userId',
+                )]
+                public int $id,
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -294,14 +298,17 @@ final class InputParserTest extends TestCase
         $this->assertEquals($request->query->get('userId'), $input->id);
     }
 
-    public function testParsingRequestAllowsSourceQueryToReturnArrays(): void
+    public function testMappingRequestQueryAllowsArrayValues(): void
     {
-        $class = new class implements InputInterface {
-            /**
-             * @var ?list<non-empty-string>
-             */
-            #[MapRequestQuery]
-            public ?array $tags;
+        $class = new class(tags: null) implements InputInterface {
+            public function __construct(
+                /**
+                 * @var ?list<non-empty-string>
+                 */
+                #[MapRequestQuery]
+                public ?array $tags,
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -309,28 +316,28 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $query = [
+        $request = new Request(query: [
             'tags' => [
                 'a',
                 'b',
                 'c',
             ],
-        ];
-
-        $request = new Request(query: $query);
-        $this->assertTrue($request->query->has('tags'));
+        ]);
 
         $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
-        $this->assertSame(['a', 'b', 'c'], $input->tags);
+        $this->assertSame($request->query->all()['tags'], $input->tags);
     }
 
     public function testParsingRequestCallsDefinedCallbackFunction(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery(callback: 'str_rot13')]
-            public string $name;
+        $class = new class(name: '') implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery(callback: 'str_rot13')]
+                public string $name,
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -356,18 +363,21 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestTrimsNonNullScalarValues(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery(trim: true)]
-            public int $id;
+        $class = new class(id: 0, name: '', dob: new \DateTimeImmutable(), notes: '') implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery(trim: true)]
+                public int $id,
 
-            #[MapRequestQuery(trim: true)]
-            public string $name;
+                #[MapRequestQuery(trim: true)]
+                public string $name,
 
-            #[MapRequestQuery(trim: true)]
-            public \DateTimeImmutable $dob;
+                #[MapRequestQuery(trim: true)]
+                public \DateTimeImmutable $dob,
 
-            #[MapRequestQuery(trim: false)]
-            public string $notes;
+                #[MapRequestQuery(trim: false)]
+                public string $notes,
+            ) {
+            }
 
             #[PropertyIgnored]
             public string $birthday {
@@ -410,12 +420,15 @@ final class InputParserTest extends TestCase
     {
         $this->expectExceptionObject(HttpException::create(400, 'Parsing the request failed because the property "name" is not nullable.'));
 
-        $class = new class implements InputInterface {
-            #[MapRequestQuery(
-                trim: true,
-                nullify: true,
-            )]
-            public string $name;
+        $class = new class(name: '') implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery(
+                    trim: true,
+                    nullify: true,
+                )]
+                public string $name,
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -432,11 +445,14 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestDoesNotNullifyEmptyIntegerProperties(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery(
-                nullify: true,
-            )]
-            public ?int $uId;
+        $class = new class(uId: null) implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery(
+                    nullify: true,
+                )]
+                public ?int $uId,
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -459,24 +475,27 @@ final class InputParserTest extends TestCase
 
     public function testParsingRequestNullifiesNullablePropertiesIfValueIsEmptyString(): void
     {
-        $class = new class implements InputInterface {
-            #[MapRequestQuery]
-            public int $id;
+        $class = new class(id: 0, age: null, name: null, color: null) implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery]
+                public int $id,
 
-            #[MapRequestQuery(
-                nullify: true,
-            )]
-            public ?int $age;
+                #[MapRequestQuery(
+                    nullify: true,
+                )]
+                public ?int $age,
 
-            #[MapRequestQuery(
-                nullify: true,
-            )]
-            public ?string $name;
+                #[MapRequestQuery(
+                    nullify: true,
+                )]
+                public ?string $name,
 
-            #[MapRequestQuery(
-                nullify: true,
-            )]
-            public ?string $color;
+                #[MapRequestQuery(
+                    nullify: true,
+                )]
+                public ?string $color,
+            ) {
+            }
 
             public function toCommand(): CommandInterface
             {
@@ -536,7 +555,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($requestData['name'], $input->name);
     }
 
-    public function testParsingSourceContent(): void
+    public function testMappingRequestContent(): void
     {
         $class = new class implements InputInterface {
             #[MapRequestContent]
@@ -567,7 +586,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($content, $input->content);
     }
 
-    public function testParsingSourceHeader(): void
+    public function testMappingRequestHeader(): void
     {
         $class = new class implements InputInterface {
             #[MapRequestHeader(
@@ -605,7 +624,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($server['HTTP_X_USER'], $input->userId);
     }
 
-    public function testParsingSourceUserRequiresSymfonySecurityBundle(): void
+    public function testMappingCurrentUserRequiresSymfonySecurityBundle(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('Symfony Security Bundle is not installed');
@@ -626,7 +645,7 @@ final class InputParserTest extends TestCase
         $this->createInputParser()->parse(new Request(), $class::class);
     }
 
-    public function testParsingSourceRequestUsingFormData(): void
+    public function testMappingRequestPayloadUsingFormData(): void
     {
         $class = new class implements InputInterface {
             #[MapRequestPayload]
@@ -657,7 +676,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($data['email'], $input->email);
     }
 
-    public function testParsingSourceRequestUsingJsonData(): void
+    public function testMappingRequestPayloadUsingJsonData(): void
     {
         $class = new class implements InputInterface {
             #[MapRequestPayload]
@@ -692,8 +711,51 @@ final class InputParserTest extends TestCase
         $this->assertEquals($data['email'], $input->email);
     }
 
-    public function testParsingSourceRequestBag(): void
+    public function testMappingAllValuesFromRequestBags(): void
     {
+        $class = new class implements InputInterface {
+            /**
+             * @var array<string, mixed>
+             */
+            #[MapRequestAttribute(all: true)]
+            public array $attributes;
+
+            /**
+             * @var array<string, mixed>
+             */
+            #[MapRequestCookie(all: true)]
+            public array $cookies;
+
+            /**
+             * @var array<string, mixed>
+             */
+            #[MapRequestHeader(all: true)]
+            public array $headers;
+
+            /**
+             * @var array<string, mixed>
+             */
+            #[MapRequestQuery(all: true)]
+            public array $query;
+
+            /**
+             * @var array<string, mixed>
+             */
+            #[MapRequestPayload(all: true)]
+            public array $request;
+
+            /**
+             * @var array<string, mixed>
+             */
+            #[MapRequestServer(all: true)]
+            public array $server;
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
         $attributes = [
             '_route_params' => [
                 'id' => random_int(1, 1024),
@@ -726,9 +788,9 @@ final class InputParserTest extends TestCase
 
         $request = new Request($query, $requestData, $attributes, $cookies, [], $server);
 
-        $input = $this->createInputParser()->parse($request, SourceRequestBagInput::class);
+        $input = $this->createInputParser()->parse($request, $class::class);
 
-        $this->assertInstanceOf(SourceRequestBagInput::class, $input);
+        $this->assertInstanceOf($class::class, $input);
         $this->assertSame($request->attributes->all(), $input->attributes);
         $this->assertSame($request->cookies->all(), $input->cookies);
         $this->assertSame($request->headers->all(), $input->headers);
@@ -737,7 +799,7 @@ final class InputParserTest extends TestCase
         $this->assertSame($request->server->all(), $input->server);
     }
 
-    public function testParsingSourceRequestPayloadAllUsingJsonData(): void
+    public function testMappingRequestPayloadAllUsingJsonData(): void
     {
         $class = new class implements InputInterface {
             /**
@@ -766,7 +828,7 @@ final class InputParserTest extends TestCase
         $this->assertSame($data, $input->data);
     }
 
-    public function testParsingSourceAttribute(): void
+    public function testMappingRequestAttribute(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -799,7 +861,7 @@ final class InputParserTest extends TestCase
         $this->assertSame($attributes, $input->attributes);
     }
 
-    public function testParsingSourceCookie(): void
+    public function testMappingRequestCookie(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -836,7 +898,7 @@ final class InputParserTest extends TestCase
      * @param class-string<InputInterface<CommandInterface>> $type
      */
     #[DataProvider('providerInputWithAllArgumentOnNonArrayProperty')]
-    public function testParsingRequestRequiresArrayPropertyWhenAllArgumentIsTrue(string $type): void
+    public function testMappingRequestPropertyRequiresArrayPropertyWhenAllIsTrue(string $type): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('uses the "all" argument but the property is not an array');
@@ -845,78 +907,92 @@ final class InputParserTest extends TestCase
     }
 
     /**
-     * @return list<list<class-string<InputInterface<CommandInterface>>>>
+     * @return \Generator<non-empty-string, list<class-string<InputInterface<CommandInterface>>>>
      */
-    public static function providerInputWithAllArgumentOnNonArrayProperty(): array
+    public static function providerInputWithAllArgumentOnNonArrayProperty(): \Generator
     {
-        $provider = [
-            [(new class implements InputInterface {
-                #[MapRequestAttribute(all: true)]
-                public bool $value;
+        yield 'MapRequestAttribute' => [(new class implements InputInterface {
+            #[MapRequestAttribute(all: true)]
+            public bool $value;
 
-                public function toCommand(): CommandInterface
-                {
-                    throw new \Exception('Not implemented!');
-                }
-            })::class],
-            [(new class implements InputInterface {
-                #[MapRequestCookie(all: true)]
-                public string $value;
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        })::class];
 
-                public function toCommand(): CommandInterface
-                {
-                    throw new \Exception('Not implemented!');
-                }
-            })::class],
-            [(new class implements InputInterface {
-                #[MapRequestHeader(all: true)]
-                public ?string $value;
+        yield 'MapRequestCookie' => [(new class implements InputInterface {
+            #[MapRequestCookie(all: true)]
+            public string $value;
 
-                public function toCommand(): CommandInterface
-                {
-                    throw new \Exception('Not implemented!');
-                }
-            })::class],
-            [(new class implements InputInterface {
-                #[MapRequestPayload(all: true)]
-                public int $value;
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        })::class];
 
-                public function toCommand(): CommandInterface
-                {
-                    throw new \Exception('Not implemented!');
-                }
-            })::class],
-            [(new class implements InputInterface {
-                /**
-                 * @var array<string, mixed>|string
-                 */
-                #[MapRequestQuery(all: true)]
-                public array|string $value;
+        yield 'MapRequestHeader' => [(new class implements InputInterface {
+            #[MapRequestHeader(all: true)]
+            public ?string $value;
 
-                public function toCommand(): CommandInterface
-                {
-                    throw new \Exception('Not implemented!');
-                }
-            })::class],
-            [(new class implements InputInterface {
-                /**
-                 * @var \ArrayObject<string, mixed>
-                 */
-                #[MapRequestServer(all: true)]
-                public \ArrayObject $value;
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        })::class];
 
-                public function toCommand(): CommandInterface
-                {
-                    throw new \Exception('Not implemented!');
-                }
-            })::class],
-        ];
+        yield 'MapRequestPayload' => [(new class implements InputInterface {
+            #[MapRequestPayload(all: true)]
+            public int $value;
 
-        return $provider;
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        })::class];
+
+        yield 'MapRequestQuery' => [(new class implements InputInterface {
+            /**
+             * @var array<string, mixed>|string
+             */
+            #[MapRequestQuery(all: true)]
+            public array|string $value;
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        })::class];
+
+        yield 'MapRequestServer' => [(new class implements InputInterface {
+            /**
+             * @var \ArrayObject<string, mixed>
+             */
+            #[MapRequestServer(all: true)]
+            public \ArrayObject $value;
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        })::class];
     }
 
-    public function testParsingSourceRoute(): void
+    public function testMappingRouteParameter(): void
     {
+        $class = new class implements InputInterface {
+            #[MapRouteParameter]
+            public int $id;
+
+            #[MapRouteParameter]
+            public string $name;
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
         $routeParams = [
             'id' => random_int(1, 1024),
             'name' => 'Modesto Herman',
@@ -926,23 +1002,38 @@ final class InputParserTest extends TestCase
             '_route_params' => $routeParams,
         ]);
 
-        $input = $this->createInputParser()->parse($request, SourceRouteInput::class);
+        $input = $this->createInputParser()->parse($request, $class::class);
 
-        $this->assertInstanceOf(SourceRouteInput::class, $input);
+        $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($routeParams['id'], $input->id);
         $this->assertEquals($routeParams['name'], $input->name);
     }
 
-    public function testParsingSourceServer(): void
+    public function testMappingRequestServer(): void
     {
+        $class = new class implements InputInterface {
+            #[MapRequestServer]
+            public string $request_uri;
+
+            #[MapRequestServer(
+                name: 'SERVER_NAME',
+            )]
+            public string $serverName;
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
         $request = new Request(server: [
             'REQUEST_URI' => '/rich-bundle',
             'SERVER_NAME' => '1tomany.com',
         ]);
 
-        $input = $this->createInputParser()->parse($request, SourceServerInput::class);
+        $input = $this->createInputParser()->parse($request, $class::class);
 
-        $this->assertInstanceOf(SourceServerInput::class, $input);
+        $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->server->get('REQUEST_URI'), $input->request_uri);
         $this->assertEquals($request->server->get('SERVER_NAME'), $input->serverName);
     }
