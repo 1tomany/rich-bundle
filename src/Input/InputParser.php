@@ -95,14 +95,14 @@ readonly class InputParser implements InputParserInterface
         $format = $request->getContentTypeFormat();
 
         if (in_array($format, ['form'])) {
-            // application/x-www-form-urlencoded and multipart/form-data
+            // URL encoded form and file data
             $requestData = $request->request->all();
         } else {
-            // application/json and application/xml
-            $content = trim($request->getContent());
+            // Raw request payload data
+            $content = $request->getContent();
 
-            if ('' !== $content) {
-                if (null === $format || '' === $format) {
+            if ('' !== $content = trim($content)) {
+                if ('' === $format = trim((string) $format)) {
                     throw HttpException::create(422, 'Parsing the request failed because the Content-Type header was missing or malformed.');
                 }
 
@@ -119,15 +119,13 @@ readonly class InputParser implements InputParserInterface
             }
         }
 
-        $requestData = new ParameterBag($requestData);
+        $routeParams = $request->attributes->get('_route_params');
 
-        if ($request->attributes->has('_route_params')) {
-            $routeParams = $request->attributes->get('_route_params');
-        }
-
-        if (!is_array($routeParams ?? null)) {
+        if (!is_array($routeParams)) {
             $routeParams = [];
         }
+
+        $requestData = new ParameterBag($requestData);
 
         // Read the properties from the class
         $class = new \ReflectionClass($type);
