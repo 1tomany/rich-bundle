@@ -100,12 +100,12 @@ final class InputParserTest extends TestCase
     {
         $this->expectExceptionObject(HttpException::create(400, 'Parsing the request failed because the content could not be decoded as "txt".'));
 
-        $request = new Request(...[
-            'server' => [
+        $request = new Request(
+            server: [
                 'CONTENT_TYPE' => 'text/plain',
             ],
-            'content' => 'Pipe|delmited|format',
-        ]);
+            content: 'Pipe|delmited|format',
+        );
 
         $this->assertNotEmpty($request->getContent());
         $this->assertNotEmpty($request->getContentTypeFormat());
@@ -131,11 +131,12 @@ final class InputParserTest extends TestCase
         string $contentType,
         string $content,
     ): void {
-        $server = [
-            'CONTENT_TYPE' => $contentType,
-        ];
-
-        $request = new Request(server: $server, content: $content);
+        $request = new Request(
+            server: [
+                'CONTENT_TYPE' => $contentType,
+            ],
+            content: $content,
+        );
 
         $this->assertNotEmpty($request->getContent());
         $this->assertNotEmpty($request->getContentTypeFormat());
