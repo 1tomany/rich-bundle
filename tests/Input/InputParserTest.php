@@ -1069,13 +1069,13 @@ final class InputParserTest extends TestCase
 
     public function testMappingRouteParameter(): void
     {
-        $class = new class(id: 0, name: '') implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRouteParameter]
-                public int $id,
+                public int $id = 0,
 
                 #[MapRouteParameter]
-                public string $name,
+                public string $name = '',
             ) {
             }
 
@@ -1103,7 +1103,10 @@ final class InputParserTest extends TestCase
 
     public function testMappingRequestServer(): void
     {
-        $class = new class(request_uri: '', serverName: '') implements InputInterface {
+        $class = new class(
+            request_uri: '',
+            serverName: '',
+        ) implements InputInterface {
             public function __construct(
                 #[MapRequestServer]
                 public string $request_uri,
