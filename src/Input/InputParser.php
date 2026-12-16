@@ -95,12 +95,14 @@ readonly class InputParser implements InputParserInterface
         $format = $request->getContentTypeFormat();
 
         if (in_array($format, ['form'])) {
-            // Content types: application/x-www-form-urlencoded, multipart/form-data
+            // application/x-www-form-urlencoded and multipart/form-data
             $requestData = $request->request->all();
         } else {
-            // Content types: application/json, application/xml
-            if ($content = trim($request->getContent())) {
-                if (!$format) {
+            // application/json and application/xml
+            $content = trim($request->getContent());
+
+            if ('' !== $content) {
+                if (null === $format || '' === $format) {
                     throw HttpException::create(422, 'Parsing the request failed because the Content-Type header was missing or malformed.');
                 }
 
@@ -109,7 +111,7 @@ readonly class InputParser implements InputParserInterface
                 } catch (SerializerExceptionInterface $e) {
                 }
 
-                if (!is_array($requestData ?? null) || (($e ?? null) instanceof \Throwable)) {
+                if (isset($e) || !isset($requestData) || !is_array($requestData)) {
                     throw HttpException::create(400, sprintf('Parsing the request failed because the content could not be decoded as "%s".', $format), previous: $e ?? null);
                 }
             } else {
