@@ -110,7 +110,7 @@ class RichBundle extends AbstractBundle
             ->services()
                 // Input Parsers
                 ->set(InputParser::class)
-                    ->arg('$containerBag', service('parameter_bag'))
+                    ->arg('$parameterBag', service('parameter_bag'))
                     ->arg('$serializer', service('serializer'))
                     ->arg('$validator', service('validator'))
                     ->arg('$tokenStorage', service('security.token_storage')->nullOnInvalid())
