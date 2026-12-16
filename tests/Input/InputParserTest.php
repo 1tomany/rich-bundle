@@ -146,7 +146,7 @@ final class InputParserTest extends TestCase
     }
 
     /**
-     * @return list<list<non-empty-string>>
+     * @return non-empty-list<non-empty-list<non-empty-string>>
      */
     public static function providerContentTypeAndMalformedContent(): array
     {
@@ -173,18 +173,15 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $request = new Request(query: []);
-        $this->assertFalse($request->query->has('name'));
-
-        $this->createInputParser()->parse($request, $class::class);
+        $this->createInputParser()->parse(new Request(query: []), $class::class);
     }
 
     public function testParsingInputUsesDefaultValueIfNotMapped(): void
     {
-        $class = new class(id: 0) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery]
-                public int $id,
+                public int $id = 0,
 
                 #[MapRequestQuery]
                 public string $name = 'Modesto',
@@ -197,11 +194,9 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $query = [
+        $request = new Request(query: [
             'id' => random_int(1, 100),
-        ];
-
-        $request = new Request(query: $query);
+        ]);
 
         $this->assertTrue($request->query->has('id'));
         $this->assertFalse($request->query->has('name'));
@@ -209,16 +204,16 @@ final class InputParserTest extends TestCase
         $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
-        $this->assertEquals($query['id'], $input->id);
+        $this->assertEquals($request->query->get('id'), $input->id);
         $this->assertEquals($class->name, $input->name);
     }
 
     public function testParsingRequestOverwritesDefaultValueIfMapped(): void
     {
-        $class = new class(id: 0) implements InputInterface {
+        $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery]
-                public int $id,
+                public int $id = 0,
 
                 #[MapRequestQuery]
                 public string $name = 'Modesto',
@@ -231,22 +226,19 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $query = [
+        $request = new Request(query: [
             'id' => random_int(1, 100),
             'name' => 'Vic Cherubini',
-        ];
+        ]);
 
-        $request = new Request(query: $query);
-
-        $this->assertTrue($request->query->has('id'));
-        $this->assertTrue($request->query->has('name'));
-        $this->assertNotEquals($class->name, $query['name']);
+        $this->assertNotEquals($class->id, $request->query->get('id'));
+        $this->assertNotEquals($class->name, $request->query->get('name'));
 
         $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
-        $this->assertEquals($query['id'], $input->id);
-        $this->assertEquals($query['name'], $input->name);
+        $this->assertEquals($request->query->get('id'), $input->id);
+        $this->assertEquals($request->query->get('name'), $input->name);
     }
 
     public function testParsingRequestDoesNotOverwriteIgnoredPropertyDefaultValue(): void
@@ -317,11 +309,7 @@ final class InputParserTest extends TestCase
         };
 
         $request = new Request(query: [
-            'tags' => [
-                'a',
-                'b',
-                'c',
-            ],
+            'tags' => ['a', 'b', 'c'],
         ]);
 
         $input = $this->createInputParser()->parse($request, $class::class);
