@@ -22,17 +22,15 @@ final readonly class RequestIdProcessor implements ProcessorInterface
     #[\Override]
     public function __invoke(LogRecord $record): LogRecord
     {
-        $request = $this
-            ->requestStack
-            ->getMainRequest();
+        $request = $this->requestStack->getMainRequest();
 
         if ($request instanceof Request) {
-            $requestId = $request->attributes->get(...[
-                'key' => '_rich_request_id',
-            ]);
+            if ($request->attributes->has('_rich_request_id')) {
+                $requestId = $request->attributes->getString('_rich_request_id');
 
-            if (is_string($requestId) && '' !== $requestId) {
-                $record->extra['rich_request_id'] = $requestId;
+                if (is_string($requestId) && '' !== $requestId) {
+                    $record->extra['rich_request_id'] = $requestId;
+                }
             }
         }
 
