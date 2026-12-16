@@ -2,19 +2,21 @@
 
 namespace OneToMany\RichBundle\Tests\Input;
 
+use OneToMany\RichBundle\Attribute\MapContainerParameter;
 use OneToMany\RichBundle\Attribute\MapCurrentUser;
 use OneToMany\RichBundle\Attribute\MapRequestAttribute;
+use OneToMany\RichBundle\Attribute\MapRequestClientIp;
 use OneToMany\RichBundle\Attribute\MapRequestContent;
 use OneToMany\RichBundle\Attribute\MapRequestCookie;
 use OneToMany\RichBundle\Attribute\MapRequestHeader;
 use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Attribute\MapRequestQuery;
 use OneToMany\RichBundle\Attribute\MapRequestServer;
+use OneToMany\RichBundle\Attribute\MapRequestUri;
 use OneToMany\RichBundle\Attribute\MapRouteParameter;
 use OneToMany\RichBundle\Attribute\PropertyIgnored;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
-use OneToMany\RichBundle\Contract\Input\InputParserInterface;
 use OneToMany\RichBundle\Exception\HttpException;
 use OneToMany\RichBundle\Exception\RuntimeException;
 use OneToMany\RichBundle\Input\InputParser;
@@ -94,7 +96,7 @@ final class InputParserTest extends TestCase
         $request = new Request(content: '{"id":10,"name":"Vic"}');
         $this->assertFalse($request->headers->has('Content-Type'));
 
-        $this->createInputParser()->parse($request, InputInterface::class);
+        $this->parseInput($request, InputInterface::class);
     }
 
     public function testDecodingRequestRequiresValidFormatAndDecoder(): void
@@ -111,7 +113,7 @@ final class InputParserTest extends TestCase
         $this->assertNotEmpty($request->getContent());
         $this->assertNotEmpty($request->getContentTypeFormat());
 
-        $this->createInputParser()->parse($request, InputInterface::class);
+        $this->parseInput($request, InputInterface::class);
     }
 
     #[DoesNotPerformAssertions]
@@ -124,7 +126,7 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $this->createInputParser()->parse(new Request(), $class::class);
+        $this->parseInput(new Request(), $class::class);
     }
 
     #[DataProvider('providerContentTypeAndMalformedContent')]
@@ -144,7 +146,7 @@ final class InputParserTest extends TestCase
 
         $this->expectExceptionObject(HttpException::create(400, 'Parsing the request failed because the content could not be decoded as "'.$request->getContentTypeFormat().'".'));
 
-        $this->createInputParser()->parse($request, InputInterface::class);
+        $this->parseInput($request, InputInterface::class);
     }
 
     /**
@@ -175,7 +177,7 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $this->createInputParser()->parse(new Request(query: []), $class::class);
+        $this->parseInput(new Request(query: []), $class::class);
     }
 
     public function testMappingRequestQueryUsesDefaultValueIfNotMapped(): void
@@ -205,7 +207,7 @@ final class InputParserTest extends TestCase
         $this->assertTrue($request->query->has('id'));
         $this->assertFalse($request->query->has('name'));
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($requestQueryId, $input->id);
@@ -238,7 +240,7 @@ final class InputParserTest extends TestCase
         $this->assertNotEquals($class->id, $request->query->get('id'));
         $this->assertNotEquals($class->name, $request->query->get('name'));
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->query->get('id'), $input->id);
@@ -264,7 +266,7 @@ final class InputParserTest extends TestCase
             'name' => 'Vic',
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($class->name, $input->name);
@@ -291,7 +293,7 @@ final class InputParserTest extends TestCase
             'userId' => random_int(1, 100),
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->query->get('userId'), $input->id);
@@ -319,7 +321,7 @@ final class InputParserTest extends TestCase
             'tags' => ['a', 'b', 'c'],
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertSame($request->query->all()['tags'], $input->tags);
@@ -352,7 +354,7 @@ final class InputParserTest extends TestCase
         $request = new Request(query: $query);
         $this->assertTrue($request->query->has('name'));
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($nameRot13, $input->name);
@@ -412,7 +414,7 @@ final class InputParserTest extends TestCase
             'notes' => $query['notes'],
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($query['id'], $input->id);
@@ -445,7 +447,7 @@ final class InputParserTest extends TestCase
             'name' => ' ',
         ]);
 
-        $this->createInputParser()->parse($request, $class::class);
+        $this->parseInput($request, $class::class);
     }
 
     public function testMappingRequestQueryDoesNotNullifyEmptyIntegerProperties(): void
@@ -472,7 +474,7 @@ final class InputParserTest extends TestCase
         $request = new Request(query: $query);
         $this->assertTrue($request->query->has('uId'));
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertSame($query['uId'], $input->uId);
@@ -515,7 +517,7 @@ final class InputParserTest extends TestCase
             'color' => ' ',
         ];
 
-        $input = $this->createInputParser()->parse(new Request(query: $query), $class::class);
+        $input = $this->parseInput(new Request(query: $query), $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertNull($input->age);
@@ -556,11 +558,36 @@ final class InputParserTest extends TestCase
             'CONTENT_TYPE' => 'multipart/form-data',
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class, $defaultData);
+        $input = $this->parseInput($request, $class::class, $defaultData);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($defaultData['age'], $input->age);
         $this->assertEquals($requestData['name'], $input->name);
+    }
+
+    public function testMappingRequestClientIp(): void
+    {
+        $class = new class implements InputInterface {
+            public function __construct(
+                #[MapRequestClientIp]
+                public ?string $ipAddress = null,
+            ) {
+            }
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
+        $request = new Request(server: [
+            'REMOTE_ADDR' => '203.0.113.10',
+        ]);
+
+        $input = $this->parseInput($request, $class::class);
+
+        $this->assertInstanceOf($class::class, $input);
+        $this->assertEquals('203.0.113.10', $input->ipAddress);
     }
 
     public function testMappingRequestContent(): void
@@ -587,7 +614,7 @@ final class InputParserTest extends TestCase
             content: $content,
         );
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($content, $input->content);
@@ -626,12 +653,87 @@ final class InputParserTest extends TestCase
             'HTTP_X_USER' => random_int(1, 100),
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->server->get('HTTP_ACCEPT'), $input->accept);
         $this->assertEquals($request->server->get('CONTENT_TYPE'), $input->type);
         $this->assertEquals($request->server->get('HTTP_X_USER'), $input->userId);
+    }
+
+    public function testMappingContainerParameter(): void
+    {
+        $class = new class implements InputInterface {
+            public function __construct(
+                #[MapContainerParameter(
+                    name: 'app.name',
+                )]
+                public string $name = '',
+
+                #[MapContainerParameter]
+                public int $timeout = 0,
+
+                #[MapContainerParameter(
+                    name: 'app.missing',
+                )]
+                public string $missing = 'Modesto',
+            ) {
+            }
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
+        $parameters = [
+            'app.name' => 'RICH Bundle',
+            'timeout' => random_int(1, 100),
+        ];
+
+        $input = $this->parseInput(new Request(), $class::class, parameters: $parameters);
+
+        $this->assertInstanceOf($class::class, $input);
+        $this->assertEquals($parameters['app.name'], $input->name);
+        $this->assertEquals($parameters['timeout'], $input->timeout);
+        $this->assertEquals($class->missing, $input->missing);
+    }
+
+    public function testMappingContainerParameterAsFallbackSource(): void
+    {
+        $class = new class implements InputInterface {
+            public function __construct(
+                #[MapRequestQuery]
+                #[MapContainerParameter(
+                    name: 'app.locale',
+                )]
+                public string $locale = '',
+            ) {
+            }
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
+        $parameters = [
+            'app.locale' => 'en',
+        ];
+
+        $input = $this->parseInput(new Request(), $class::class, parameters: $parameters);
+
+        $this->assertInstanceOf($class::class, $input);
+        $this->assertEquals($parameters['app.locale'], $input->locale);
+
+        $request = new Request(query: [
+            'locale' => 'fr',
+        ]);
+
+        $input = $this->parseInput($request, $class::class, parameters: $parameters);
+
+        $this->assertInstanceOf($class::class, $input);
+        $this->assertEquals($request->query->get('locale'), $input->locale);
     }
 
     public function testMappingCurrentUserRequiresSymfonySecurityBundle(): void
@@ -652,7 +754,7 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $this->createInputParser()->parse(new Request(), $class::class);
+        $this->parseInput(new Request(), $class::class);
     }
 
     public function testMappingRequestPayloadUsingFormData(): void
@@ -682,7 +784,7 @@ final class InputParserTest extends TestCase
             'CONTENT_TYPE' => 'multipart/form-data',
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($payload['name'], $input->name);
@@ -720,7 +822,7 @@ final class InputParserTest extends TestCase
         $request = new Request(content: $content);
         $request->headers->set('Content-Type', 'application/json');
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($data['name'], $input->name);
@@ -807,7 +909,7 @@ final class InputParserTest extends TestCase
 
         $request = new Request($query, $requestData, $attributes, $cookies, [], $server);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertSame($request->attributes->all(), $input->attributes);
@@ -850,7 +952,7 @@ final class InputParserTest extends TestCase
             content: $content,
         );
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertSame($data, $input->data);
@@ -884,7 +986,7 @@ final class InputParserTest extends TestCase
             '_route' => 'app_index',
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->attributes->get('_token'), $input->token);
@@ -919,7 +1021,7 @@ final class InputParserTest extends TestCase
             '_session' => uniqid(),
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->cookies->get('_user_id'), $input->uid);
@@ -935,7 +1037,7 @@ final class InputParserTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessageIsOrContains('uses the "all" argument but the property is not an array');
 
-        $this->createInputParser()->parse(new Request(), $type);
+        $this->parseInput(new Request(), $type);
     }
 
     /**
@@ -1040,6 +1142,29 @@ final class InputParserTest extends TestCase
         ];
     }
 
+    public function testMappingRequestUri(): void
+    {
+        $class = new class implements InputInterface {
+            public function __construct(
+                #[MapRequestUri]
+                public string $uri = '',
+            ) {
+            }
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
+        $request = Request::create('https://1tomany.com/rich-bundle?id=10');
+
+        $input = $this->parseInput($request, $class::class);
+
+        $this->assertInstanceOf($class::class, $input);
+        $this->assertEquals('https://1tomany.com/rich-bundle?id=10', $input->uri);
+    }
+
     public function testMappingRouteParameter(): void
     {
         $class = new class implements InputInterface {
@@ -1067,7 +1192,7 @@ final class InputParserTest extends TestCase
             '_route_params' => $routeParams,
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($routeParams['id'], $input->id);
@@ -1099,7 +1224,7 @@ final class InputParserTest extends TestCase
             'SERVER_NAME' => '1tomany.com',
         ]);
 
-        $input = $this->createInputParser()->parse($request, $class::class);
+        $input = $this->parseInput($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($request->server->get('REQUEST_URI'), $input->request_uri);
@@ -1107,10 +1232,20 @@ final class InputParserTest extends TestCase
     }
 
     /**
+     * @template C of CommandInterface
+     *
+     * @param class-string<InputInterface<C>> $type
+     * @param array<string, mixed> $defaultData
      * @param array<string, mixed> $parameters
+     *
+     * @return InputInterface<C>
      */
-    private function createInputParser(array $parameters = []): InputParserInterface
-    {
-        return new InputParser(new ContainerBag(new Container(new ParameterBag($parameters))), self::$serializer, self::$validator);
+    private function parseInput(
+        Request $request,
+        string $type,
+        array $defaultData = [],
+        array $parameters = [],
+    ): InputInterface {
+        return new InputParser(new ContainerBag(new Container(new ParameterBag($parameters))), self::$serializer, self::$validator)->parse($request, $type, $defaultData);
     }
 }
