@@ -94,17 +94,11 @@ final readonly class RequestListener implements EventSubscriberInterface
     {
         $result = $event->getControllerResult();
 
-        if ($result instanceof ResultInterface) {
-            $response = $this->serializeResponse(
-                $event->getRequest(),
-                $result->getResult(),
-                $result->getContext(),
-                $result->getStatus(),
-                $result->getHeaders(),
-            );
-
-            $event->setResponse($response);
+        if (!$result instanceof ResultInterface) {
+            return;
         }
+
+        $event->setResponse($this->serializeResponse($event->getRequest(), $result->getResult(), $result->getContext(), $result->getStatus(), $result->getHeaders()));
     }
 
     public function onKernelResponse(ResponseEvent $event): void
