@@ -3,7 +3,7 @@
 namespace OneToMany\RichBundle\Input;
 
 use OneToMany\RichBundle\Attribute\AbstractMappedProperty;
-use OneToMany\RichBundle\Attribute\AbstractMapRequestProperty;
+use OneToMany\RichBundle\Attribute\AbstractMappedRequestProperty;
 use OneToMany\RichBundle\Attribute\MapContainerParameter;
 use OneToMany\RichBundle\Attribute\MapCurrentUser;
 use OneToMany\RichBundle\Attribute\MapRequestAttribute;
@@ -135,7 +135,7 @@ readonly class InputParser implements InputParserInterface
             foreach ($this->findSources($property) as $source) {
                 $name = $source->getName($property->getName());
 
-                if ($source instanceof AbstractMapRequestProperty && $source->all && !$this->isArrayProperty($property)) {
+                if ($source instanceof AbstractMappedRequestProperty && $source->all && !$this->isArrayProperty($property)) {
                     throw new RuntimeException(sprintf('Resolving the property "%s" failed because the "%s" attribute uses the "all" argument but the property is not an array.', $property->getName(), $source::class));
                 }
 
