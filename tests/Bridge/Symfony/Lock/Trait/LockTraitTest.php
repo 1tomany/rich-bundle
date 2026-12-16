@@ -13,12 +13,25 @@ final class LockTraitTest extends TestCase
 
     private LockFactory $lockFactory;
 
+    /**
+     * @see PHPUnit\Framework\TestCase
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->lockFactory = new LockFactory(
+            store: new InMemoryStore(),
+        );
+
+        parent::setUp();
+    }
+
     public function testSomething(): void
     {
-        $this->lockFactory = new LockFactory(new InMemoryStore());
         $lock = $this->acquireLock('test');
-
         $this->assertTrue($lock->isAcquired());
+
         $lock->release();
+        $this->assertFalse($lock->isAcquired());
     }
 }
