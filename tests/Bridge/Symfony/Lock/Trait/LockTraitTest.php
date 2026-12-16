@@ -7,6 +7,9 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 
+use function sprintf;
+use function uniqid;
+
 final class LockTraitTest extends TestCase
 {
     use LockTrait;
@@ -28,7 +31,9 @@ final class LockTraitTest extends TestCase
 
     public function testSomething(): void
     {
-        $lock = $this->acquireLock('test');
+        $key = sprintf('test:%s', uniqid());
+
+        $lock = $this->acquireLock($key);
         $this->assertTrue($lock->isAcquired());
 
         $lock->release();
