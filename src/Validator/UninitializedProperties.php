@@ -20,6 +20,7 @@ final class UninitializedProperties extends Constraint
     /**
      * @see Symfony\Component\Validator\Constraint
      */
+    #[\Override]
     public function getTargets(): string
     {
         return self::CLASS_CONSTRAINT;

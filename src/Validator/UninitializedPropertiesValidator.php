@@ -9,8 +9,17 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 final class UninitializedPropertiesValidator extends ConstraintValidator
 {
-    public function validate(mixed $value, Constraint $constraint): void
-    {
+    /**
+     * @see Symfony\Component\Validator\ConstraintValidator
+     *
+     * @throws UnexpectedTypeException when the value is not of type {@see OneToMany\RichBundle\Contract\Action\InputInterface}
+     * @throws UnexpectedTypeException when the constraint is not of type {@see OneToMany\RichBundle\Validator\UninitializedProperties}
+     */
+    #[\Override]
+    public function validate(
+        mixed $value,
+        Constraint $constraint,
+    ): void {
         if (!$value instanceof InputInterface) {
             throw new UnexpectedTypeException($value, InputInterface::class);
         }
@@ -20,9 +29,11 @@ final class UninitializedPropertiesValidator extends ConstraintValidator
         }
 
         foreach (new \ReflectionClass($value)->getProperties() as $property) {
-            if (!$property->isInitialized($value)) {
-                $this->context->buildViolation($constraint->message)->atPath($property->getName())->addViolation();
+            if ($property->isInitialized($value)) {
+                continue;
             }
+
+            $this->context->buildViolation($constraint->message)->atPath($property->getName())->addViolation();
         }
     }
 }

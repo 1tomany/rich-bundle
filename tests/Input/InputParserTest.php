@@ -8,6 +8,7 @@ use OneToMany\RichBundle\Attribute\MapRequestAttribute;
 use OneToMany\RichBundle\Attribute\MapRequestClientIp;
 use OneToMany\RichBundle\Attribute\MapRequestContent;
 use OneToMany\RichBundle\Attribute\MapRequestCookie;
+use OneToMany\RichBundle\Attribute\MapRequestFile;
 use OneToMany\RichBundle\Attribute\MapRequestHeader;
 use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Attribute\MapRequestQuery;
@@ -17,6 +18,7 @@ use OneToMany\RichBundle\Attribute\MapRouteParameter;
 use OneToMany\RichBundle\Attribute\PropertyIgnored;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
+use OneToMany\RichBundle\Contract\Input\InputParserInterface;
 use OneToMany\RichBundle\Exception\HttpException;
 use OneToMany\RichBundle\Exception\RuntimeException;
 use OneToMany\RichBundle\Input\InputParser;
@@ -27,6 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBag;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PropertyInfo\Extractor\ConstructorExtractor;
 use Symfony\Component\PropertyInfo\Extractor\PhpDocExtractor;
@@ -618,6 +621,41 @@ final class InputParserTest extends TestCase
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($content, $input->content);
+    }
+
+    public function testMappingRequestFile(): void
+    {
+        $class = new class implements InputInterface {
+            public function __construct(
+                #[MapRequestFile]
+                public ?UploadedFile $avatar = null,
+
+                #[MapRequestFile(
+                    name: 'resume',
+                )]
+                public ?UploadedFile $document = null,
+            ) {
+            }
+
+            public function toCommand(): CommandInterface
+            {
+                throw new \Exception('Not implemented!');
+            }
+        };
+
+        $avatar = new UploadedFile(__FILE__, 'avatar.png', 'image/png', null, true);
+        $resume = new UploadedFile(__FILE__, 'resume.pdf', 'application/pdf', null, true);
+
+        $request = new Request(files: [
+            'avatar' => $avatar,
+            'resume' => $resume,
+        ]);
+
+        $input = $this->parseInput($request, $class::class);
+
+        $this->assertInstanceOf($class::class, $input);
+        $this->assertSame($avatar, $input->avatar);
+        $this->assertSame($resume, $input->document);
     }
 
     public function testMappingRequestHeader(): void
@@ -1246,6 +1284,15 @@ final class InputParserTest extends TestCase
         array $defaultData = [],
         array $parameters = [],
     ): InputInterface {
-        return new InputParser(new ContainerBag(new Container(new ParameterBag($parameters))), self::$serializer, self::$validator)->parse($request, $type, $defaultData);
+        return $this->createInputParser($parameters)->parse($request, $type, $defaultData);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function createInputParser(
+        array $parameters = [],
+    ): InputParserInterface {
+        return new InputParser(new ContainerBag(new Container(new ParameterBag($parameters))), self::$serializer, self::$validator);
     }
 }
