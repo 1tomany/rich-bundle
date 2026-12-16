@@ -2,11 +2,12 @@
 
 namespace OneToMany\RichBundle\Tests\Input\Fixtures\Input;
 
-use OneToMany\RichBundle\Attribute\SourceAttributesBag;
-use OneToMany\RichBundle\Attribute\SourceHeadersBag;
-use OneToMany\RichBundle\Attribute\SourceQueryBag;
-use OneToMany\RichBundle\Attribute\SourceRequestBag;
-use OneToMany\RichBundle\Attribute\SourceServerBag;
+use OneToMany\RichBundle\Attribute\MapRequestAttribute;
+use OneToMany\RichBundle\Attribute\MapRequestCookie;
+use OneToMany\RichBundle\Attribute\MapRequestHeader;
+use OneToMany\RichBundle\Attribute\MapRequestPayload;
+use OneToMany\RichBundle\Attribute\MapRequestQuery;
+use OneToMany\RichBundle\Attribute\MapRequestServer;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Tests\Input\Fixtures\Command\InputCommand;
 use OneToMany\RichBundle\Tests\Input\Fixtures\Input\Trait\ToCommandTrait;
@@ -20,25 +21,29 @@ final readonly class SourceRequestBagInput implements InputInterface
 
     /**
      * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $cookies
      * @param array<string, mixed> $headers
      * @param array<string, mixed> $query
      * @param array<string, mixed> $request
      * @param array<string, mixed> $server
      */
     public function __construct(
-        #[SourceAttributesBag]
+        #[MapRequestAttribute(all: true)]
         public array $attributes,
 
-        #[SourceHeadersBag]
+        #[MapRequestCookie(all: true)]
+        public array $cookies,
+
+        #[MapRequestHeader(all: true)]
         public array $headers,
 
-        #[SourceQueryBag]
+        #[MapRequestQuery(all: true)]
         public array $query,
 
-        #[SourceRequestBag]
+        #[MapRequestPayload(all: true)]
         public array $request,
 
-        #[SourceServerBag]
+        #[MapRequestServer(all: true)]
         public array $server,
     ) {
     }

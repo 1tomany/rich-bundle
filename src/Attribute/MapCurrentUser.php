@@ -3,6 +3,6 @@
 namespace OneToMany\RichBundle\Attribute;
 
 #[\Attribute(\Attribute::TARGET_PROPERTY)]
-final readonly class SourceQueryBag extends PropertySource
+readonly class MapCurrentUser extends PropertySource
 {
 }

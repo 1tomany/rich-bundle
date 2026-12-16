@@ -2,26 +2,22 @@
 
 namespace OneToMany\RichBundle\Input;
 
+use OneToMany\RichBundle\Attribute\AbstractMapRequestProperty;
+use OneToMany\RichBundle\Attribute\MapContainerParameter;
+use OneToMany\RichBundle\Attribute\MapCurrentUser;
+use OneToMany\RichBundle\Attribute\MapRequestAttribute;
+use OneToMany\RichBundle\Attribute\MapRequestClientIp;
+use OneToMany\RichBundle\Attribute\MapRequestContent;
+use OneToMany\RichBundle\Attribute\MapRequestCookie;
+use OneToMany\RichBundle\Attribute\MapRequestFile;
+use OneToMany\RichBundle\Attribute\MapRequestHeader;
+use OneToMany\RichBundle\Attribute\MapRequestPayload;
+use OneToMany\RichBundle\Attribute\MapRequestQuery;
+use OneToMany\RichBundle\Attribute\MapRequestServer;
+use OneToMany\RichBundle\Attribute\MapRequestUri;
+use OneToMany\RichBundle\Attribute\MapRouteParameter;
 use OneToMany\RichBundle\Attribute\PropertyIgnored;
 use OneToMany\RichBundle\Attribute\PropertySource;
-use OneToMany\RichBundle\Attribute\SourceAttributesBag;
-use OneToMany\RichBundle\Attribute\SourceContainer;
-use OneToMany\RichBundle\Attribute\SourceContent;
-use OneToMany\RichBundle\Attribute\SourceCookie;
-use OneToMany\RichBundle\Attribute\SourceCookieBag;
-use OneToMany\RichBundle\Attribute\SourceFile;
-use OneToMany\RichBundle\Attribute\SourceHeader;
-use OneToMany\RichBundle\Attribute\SourceHeadersBag;
-use OneToMany\RichBundle\Attribute\SourceIpAddress;
-use OneToMany\RichBundle\Attribute\SourceQuery;
-use OneToMany\RichBundle\Attribute\SourceQueryBag;
-use OneToMany\RichBundle\Attribute\SourceRequest;
-use OneToMany\RichBundle\Attribute\SourceRequestBag;
-use OneToMany\RichBundle\Attribute\SourceRequestUri;
-use OneToMany\RichBundle\Attribute\SourceRoute;
-use OneToMany\RichBundle\Attribute\SourceServer;
-use OneToMany\RichBundle\Attribute\SourceServerBag;
-use OneToMany\RichBundle\Attribute\SourceUser;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Input\InputParserInterface;
@@ -139,80 +135,84 @@ readonly class InputParser implements InputParserInterface
             foreach ($this->findSources($property) as $source) {
                 $name = $source->getName($property->getName());
 
-                if ($source instanceof SourceAttributesBag) {
-                    $this->appendProperty($property, $source, $request->attributes->all());
+                if ($source instanceof AbstractMapRequestProperty && $source->all && !$this->isArrayProperty($property)) {
+                    throw new RuntimeException(sprintf('Resolving the property "%s" failed because the "%s" attribute uses the "all" argument but the property is not an array.', $property->getName(), $source::class));
                 }
 
-                if ($source instanceof SourceContainer && $this->containerBag->has($name)) {
+                if ($source instanceof MapRequestAttribute) {
+                    if ($source->all) {
+                        $this->appendProperty($property, $source, $request->attributes->all());
+                    } elseif ($request->attributes->has($name)) {
+                        $this->appendProperty($property, $source, $request->attributes->get($name));
+                    }
+                }
+
+                if ($source instanceof MapContainerParameter && $this->containerBag->has($name)) {
                     $this->appendProperty($property, $source, $this->containerBag->get($name));
                 }
 
-                if ($source instanceof SourceContent) {
+                if ($source instanceof MapRequestContent) {
                     $this->appendProperty($property, $source, $request->getContent());
                 }
 
-                if ($source instanceof SourceCookie && $request->cookies->has($name)) {
-                    $this->appendProperty($property, $source, $request->cookies->get($name));
+                if ($source instanceof MapRequestPayload) {
+                    if ($source->all) {
+                        $this->appendProperty($property, $source, $requestData->all());
+                    } elseif ($requestData->has($name)) {
+                        $this->appendProperty($property, $source, $requestData->get($name));
+                    }
                 }
 
-                if ($source instanceof SourceCookieBag) {
-                    $this->appendProperty($property, $source, $request->cookies->all());
+                if ($source instanceof MapRequestCookie) {
+                    if ($source->all) {
+                        $this->appendProperty($property, $source, $request->cookies->all());
+                    } elseif ($request->cookies->has($name)) {
+                        $this->appendProperty($property, $source, $request->cookies->get($name));
+                    }
                 }
 
-                if ($source instanceof SourceFile && $request->files->has($name)) {
+                if ($source instanceof MapRequestFile && $request->files->has($name)) {
                     $this->appendProperty($property, $source, $request->files->get($name));
                 }
 
-                if ($source instanceof SourceHeader && $request->headers->has($name)) {
-                    $this->appendProperty($property, $source, $request->headers->get($name));
+                if ($source instanceof MapRequestHeader) {
+                    if ($source->all) {
+                        $this->appendProperty($property, $source, $request->headers->all());
+                    } elseif ($request->headers->has($name)) {
+                        $this->appendProperty($property, $source, $request->headers->get($name));
+                    }
                 }
 
-                if ($source instanceof SourceHeadersBag) {
-                    $this->appendProperty($property, $source, $request->headers->all());
-                }
-
-                if ($source instanceof SourceIpAddress) {
+                if ($source instanceof MapRequestClientIp) {
                     $this->appendProperty($property, $source, $request->getClientIp());
                 }
 
-                // @see https://github.com/symfony/symfony/issues/62561
-                if ($source instanceof SourceQuery && $request->query->has($name)) {
-                    $this->appendProperty($property, $source, $request->query->all()[$name]);
+                if ($source instanceof MapRequestQuery) {
+                    if ($source->all) {
+                        $this->appendProperty($property, $source, $request->query->all());
+                    } elseif ($request->query->has($name)) {
+                        // @see https://github.com/symfony/symfony/issues/62561
+                        $this->appendProperty($property, $source, $request->query->all()[$name]);
+                    }
                 }
 
-                if ($source instanceof SourceQueryBag) {
-                    $this->appendProperty($property, $source, $request->query->all());
-                }
-
-                if ($source instanceof SourceRequest && $requestData->has($name)) {
-                    $this->appendProperty($property, $source, $requestData->get($name));
-                }
-
-                if ($source instanceof SourceRequestBag) {
-                    $this->appendProperty($property, $source, $request->request->all());
-                }
-
-                if ($source instanceof SourceRequestUri) {
-                    $this->appendProperty($property, $source, $request->getUri());
-                }
-
-                if ($source instanceof SourceRoute && isset($routeParams[$name])) {
-                    $this->appendProperty($property, $source, $routeParams[$name]);
-                }
-
-                if ($source instanceof SourceServer) {
-                    $name = strtoupper($name);
-
-                    if ($request->server->has($name)) {
+                if ($source instanceof MapRequestServer) {
+                    if ($source->all) {
+                        $this->appendProperty($property, $source, $request->server->all());
+                    } elseif ($request->server->has($name = strtoupper($name))) {
                         $this->appendProperty($property, $source, $request->server->get($name));
                     }
                 }
 
-                if ($source instanceof SourceServerBag) {
-                    $this->appendProperty($property, $source, $request->server->all());
+                if ($source instanceof MapRequestUri) {
+                    $this->appendProperty($property, $source, $request->getUri());
                 }
 
-                if ($source instanceof SourceUser) {
+                if ($source instanceof MapRouteParameter && isset($routeParams[$name])) {
+                    $this->appendProperty($property, $source, $routeParams[$name]);
+                }
+
+                if ($source instanceof MapCurrentUser) {
                     if (null === $this->tokenStorage) {
                         throw new RuntimeException(sprintf('Resolving the property "%s" failed because the Symfony Security Bundle is not installed. Try running "composer require symfony/security-bundle".', $property->getName()));
                     }
@@ -275,6 +275,14 @@ readonly class InputParser implements InputParserInterface
         return 0 !== count($property->getAttributes(PropertyIgnored::class));
     }
 
+    private function isArrayProperty(
+        \ReflectionProperty $property,
+    ): bool {
+        $type = $property->getType();
+
+        return $type instanceof \ReflectionNamedType && 'array' === $type->getName();
+    }
+
     /**
      * @return list<PropertySource>
      */
@@ -287,7 +295,7 @@ readonly class InputParser implements InputParserInterface
             $propertySources[] = $attribute->newInstance();
         }
 
-        return $propertySources ?? [new SourceRequest()];
+        return $propertySources ?? [new MapRequestPayload()];
     }
 
     private function appendProperty(

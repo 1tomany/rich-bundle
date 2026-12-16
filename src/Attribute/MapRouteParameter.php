@@ -3,6 +3,6 @@
 namespace OneToMany\RichBundle\Attribute;
 
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::IS_REPEATABLE)]
-readonly class SourceCookie extends PropertySource
+readonly class MapRouteParameter extends PropertySource
 {
 }

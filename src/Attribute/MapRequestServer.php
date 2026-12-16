@@ -3,6 +3,6 @@
 namespace OneToMany\RichBundle\Attribute;
 
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::IS_REPEATABLE)]
-readonly class SourceRoute extends PropertySource
+readonly class MapRequestServer extends AbstractMapRequestProperty
 {
 }

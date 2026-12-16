@@ -234,9 +234,9 @@ namespace App\Domain\Account\Action\Input;
 
 use App\Entity\User;
 use App\Domain\Account\Action\Command\CreateAccountCommand;
-use OneToMany\RichBundle\Attribute\SourceIpAddress;
-use OneToMany\RichBundle\Attribute\SourceRequest;
-use OneToMany\RichBundle\Attribute\SourceUser;
+use OneToMany\RichBundle\Attribute\MapCurrentUser;
+use OneToMany\RichBundle\Attribute\MapRequestClientIp;
+use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -248,38 +248,38 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class CreateAccountInput implements InputInterface
 {
     public function __construct(
-        #[SourceUser]
+        #[MapCurrentUser]
         #[Assert\Email]
         #[Assert\Length(max: 128)]
         public ?UserInterface $user,
 
-        #[SourceRequest]
+        #[MapRequestPayload]
         #[Assert\NotBlank]
         #[Assert\Length(min: 4, max: 128)]
         public ?string $name,
 
-        #[SourceRequest]
+        #[MapRequestPayload]
         #[Assert\Length(min: 4, max: 48)]
         public ?string $company,
 
-        #[SourceRequest]
+        #[MapRequestPayload]
         #[Assert\NotBlank]
         #[Assert\Email]
         #[Assert\Length(max: 128)]
         public ?string $email,
 
-        #[SourceRequest(nullify: true)]
+        #[MapRequestPayload(nullify: true)]
         #[Assert\Length(max: 1024)]
         public ?string $notes,
 
-        #[SourceRequest(nullify: true)]
+        #[MapRequestPayload(nullify: true)]
         #[Assert\Range(
             min: '1900-01-01',
             max: 'today',
         )]
         public ?\DateTimeImmutable $founded = null,
 
-        #[SourceIpAddress(nullify: true)]
+        #[MapRequestClientIp(nullify: true)]
         #[Assert\Ip(version: 'all')]
         public ?string $ipAddress = null,
     ) {
@@ -302,7 +302,7 @@ Classes that implement the `OneToMany\RichBundle\Contract\Action\InputInterface`
 
 #### Property sources
 
-You'll also notice some new attributes: `#[SourceUser]`, `#[SourceRequest]`, and `#[SourceIpAddress]`. These allow you to indicate where in the request the data should come from. The `#[MapRequestPayload]` attribute that was announced in Symfony 6.3 is powerful, but limiting in that it assumes everything comes from the request content. There are 15 attributes provided by this bundle that allow you to specify the source of the data from the request.
+You'll also notice some new attributes: `#[MapCurrentUser]`, `#[MapRequestPayload]`, and `#[MapRequestClientIp]`. These allow you to indicate where the data should come from. Symfony's own `#[MapRequestPayload]` attribute introduced in Symfony 6.3 is powerful, but limiting in that it assumes everything comes from the request content. This bundle provides its own set of attributes in the `OneToMany\RichBundle\Attribute` namespace that allow you to specify the source of each property. Attributes prefixed with `MapRequest` map data from the Symfony `Request` object.
 
 All source attributes extend from a common base attribute named `PropertySource` which has a constructor with the following arguments:
 
@@ -311,31 +311,53 @@ All source attributes extend from a common base attribute named `PropertySource`
 - `bool $nullify = false` If empty string values should be nullified: `''` would become `null`. Combining this with `trim` being `true` would convert `'   '` to `null`.
 - `callback|null $callback = null` A callback to apply to the value before it is injected. Any valid arguments to `call_user_func()` are allowed here.
 
+The `#[MapRequestAttribute]`, `#[MapRequestCookie]`, `#[MapRequestHeader]`, `#[MapRequestPayload]`, `#[MapRequestQuery]`, and `#[MapRequestServer]` attributes extend the `AbstractMapRequestProperty` attribute, which adds a fifth argument:
+
+- `bool $all = false` If the entire request bag should be mapped to the property as an array. The `name` argument is ignored when this is `true`. The property **must** be type hinted as `array` or `?array`, otherwise a `OneToMany\RichBundle\Exception\RuntimeException` exception is thrown.
+
 The `Request` class below refers to the `Symfony\Component\HttpFoundation\Request` class.
 
-- `#[SourceAttributesBag]` Returns the request [`attributes`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceContainer('app.config_setting')]` Fetches a parameter named `app.config_setting` from the container. While the `name` argument is not strictly required, unless the container property is named identically to the class property, you'll need to provide it.
-- `#[SourceContent]` Fetches the raw request content.
-- `#[SourceCookie('_fbc')]` Fetches a cookie named `_fbc`.
-- `#[SourceCookieBag]` Fetches a cookie named `_fbc`. Returns the request [`cookies`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceFile('avatar')]` Fetches a file named `avatar`. The property should be type hinted with the `Symfony\Component\HttpFoundation\File\UploadedFile` class. The `trim` and `nullify` arguments are ignored.
-- `#[SourceHeader('Content-Type')]` Fetches the `Content-Type` header. The name is not case-sensitive, and underscores and dashes can be swapped: `CONTENT_TYPE` would result in the same value.
-- `#[SourceHeadersBag]` Returns the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceIpAddress]` Returns the value from `Request::getClientIp()`. The `name` argument is ignored.
-- `#[SourceQuery('id')]` Fetches a value named `id` from the query string.
-- `#[SourceQueryBag]` Returns the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceRequest('user')]` Fetches a value named `user` from the request content. This bundle uses HTTP content negotiation via the `Content-Type` header to attempt to determine the type of content submitted. A standard Symfony installation allows you to use `form`, `json`, and `xml` formats by default.
-- `#[SourceRequestBag]` Returns the request [`request`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceRequestUri]` Returns the value from `Request::getUri()`. The `name` argument is ignored.
-- `#[SourceRoute('productId')]` Fetches a route parameter named `productId`.
-- `#[SourceServer('REQUEST_URI')]` Fetches a value named `REQUEST_URI` from the server parameters. Unlike the `#[SourceHeader]` attribute, this attribute **is** case sensitive and underscores and hyphens are not interchangeable.
-- `#[SourceQueryBag]` Returns the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceUser]` Fetches the authenticated user and returns `null` or an instance of the `Symfony\Component\Security\Core\User\UserInterface` interface. The `name`, `trim`, and `nullify` arguments are ignored.
+- `#[MapContainerParameter('app.config_setting')]` Fetches a parameter named `app.config_setting` from the container. While the `name` argument is not strictly required, unless the container parameter is named identically to the class property, you'll need to provide it.
+- `#[MapCurrentUser]` Fetches the authenticated user and returns `null` or an instance of the `Symfony\Component\Security\Core\User\UserInterface` interface. The `name`, `trim`, and `nullify` arguments are ignored.
+- `#[MapRequestAttribute('_route')]` Fetches a request attribute named `_route`. Use `#[MapRequestAttribute(all: true)]` to map the request [`attributes`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
+- `#[MapRequestClientIp]` Returns the value from `Request::getClientIp()`. The `name` argument is ignored.
+- `#[MapRequestContent]` Fetches the raw request content.
+- `#[MapRequestCookie('_fbc')]` Fetches a cookie named `_fbc`. Use `#[MapRequestCookie(all: true)]` to map the request [`cookies`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
+- `#[MapRequestFile('avatar')]` Fetches a file named `avatar`. The property should be type hinted with the `Symfony\Component\HttpFoundation\File\UploadedFile` class. The `trim` and `nullify` arguments are ignored.
+- `#[MapRequestHeader('Content-Type')]` Fetches the `Content-Type` header. The name is not case-sensitive, and underscores and dashes can be swapped: `CONTENT_TYPE` would result in the same value. Use `#[MapRequestHeader(all: true)]` to map the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
+- `#[MapRequestPayload('user')]` Fetches a value named `user` from the request content. This bundle uses HTTP content negotiation via the `Content-Type` header to attempt to determine the type of content submitted. A standard Symfony installation allows you to use `form`, `json`, and `xml` formats by default. Use `#[MapRequestPayload(all: true)]` to map the entire decoded request content as an array.
+- `#[MapRequestQuery('id')]` Fetches a value named `id` from the query string. Use `#[MapRequestQuery(all: true)]` to map the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
+- `#[MapRequestServer('REQUEST_URI')]` Fetches a value named `REQUEST_URI` from the server parameters. The name is converted to uppercase, but unlike the `#[MapRequestHeader]` attribute, underscores and hyphens are not interchangeable. Use `#[MapRequestServer(all: true)]` to map the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) parameters as an array.
+- `#[MapRequestUri]` Returns the value from `Request::getUri()`. The `name` argument is ignored.
+- `#[MapRouteParameter('productId')]` Fetches a route parameter named `productId`.
 - `#[PropertyIgnored]` This property should be ignored.
 
-If a property is not explicitly ignored or sourced, the value resolver will assume it uses the `#[SourceRequest]` attribute.
+For example:
 
-Several source attributes are also repeatable. This allows you to support multiple versions of an API without having to change the underlying input object. For example, the first version if your API might use a key named `email` but the second version of your API changed that to `username`. The attributes `#[SourceAttributesBag]`, `#[SourceHeadersBag]`, `#[SourceIpAddress]`, `#[SourceQueryBag]`, `#[SourceRequestBag]`, `#[SourceServerBag]`, and `#[SourceUser]` are not repeatable.
+```php
+public function __construct(
+    // Maps the "age" key from the request content
+    #[MapRequestPayload]
+    public int $age,
+
+    // Maps the entire decoded request content
+    #[MapRequestPayload(all: true)]
+    public array $data,
+
+    // Maps the cookie named "_user_id"
+    #[MapRequestCookie(name: '_user_id')]
+    public ?string $uid = null,
+
+    // Maps all cookies
+    #[MapRequestCookie(all: true)]
+    public array $cookies = [],
+) {
+}
+```
+
+If a property is not explicitly ignored or sourced, the value resolver will assume it uses the `#[MapRequestPayload]` attribute.
+
+Several source attributes are also repeatable. This allows you to support multiple versions of an API without having to change the underlying input object. For example, the first version if your API might use a key named `email` but the second version of your API changed that to `username`. The attributes `#[MapCurrentUser]`, `#[MapRequestClientIp]`, `#[MapRequestContent]`, and `#[MapRequestUri]` are not repeatable.
 
 In the example below, the `$username` property could be mapped from either of the following URLs:
 
@@ -348,7 +370,7 @@ In the example below, the `$username` property could be mapped from either of th
 namespace App\Domain\Account\Action\Input;
 
 use App\Domain\Account\Action\Command\ReadAccountCommand;
-use OneToMany\RichBundle\Attribute\SourceRequest;
+use OneToMany\RichBundle\Attribute\MapRequestQuery;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -359,8 +381,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class ReadAccountInput implements InputInterface
 {
     public function __construct(
-        #[SourceQuery('email')]
-        #[SourceQuery('username')]
+        #[MapRequestQuery('email')]
+        #[MapRequestQuery('username')]
         #[Assert\Email]
         #[Assert\NotBlank]
         #[Assert\Length(max: 128)]
@@ -382,7 +404,7 @@ The value resolver will attempt to extract a value from all configured sources u
 
 For instance, given the query string `email=&username=vic@1tomany.com`, the resolver would map an empty string to the `$username` property because the key `email` is present and comes before the `username` key.
 
-You can also combine chained sources. For example, you can have both a `#[SourceRequest]` and `#[SourceContainer]` attribute on a property: if the value wasn't found in the request content, then it would be retrieved from the container parameters.
+You can also combine chained sources. For example, you can have both a `#[MapRequestPayload]` and `#[MapContainerParameter]` attribute on a property: if the value wasn't found in the request content, then it would be retrieved from the container parameters.
 
 #### Additional property source arguments
 
@@ -397,37 +419,37 @@ Take the following input class as an example:
 
 namespace App\Domain\Account\Action\Input;
 
-use OneToMany\RichBundle\Attribute\SourceRequest;
+use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 
 final readonly class UpdateAccountInput implements InputInterface
 {
     public function __construct(
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: true,
         )]
         public string $name,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: true,
         )]
         public ?string $email,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: false,
             nullify: false,
         )]
         public string $notes,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: false,
         )]
         public int $pin,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: true,
         )]
