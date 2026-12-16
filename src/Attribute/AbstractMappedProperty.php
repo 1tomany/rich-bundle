@@ -8,7 +8,7 @@ use OneToMany\RichBundle\Exception\RuntimeException;
 use function is_callable;
 use function trim;
 
-abstract readonly class PropertySource
+abstract readonly class AbstractMappedProperty
 {
     /**
      * @param ?non-empty-string $name

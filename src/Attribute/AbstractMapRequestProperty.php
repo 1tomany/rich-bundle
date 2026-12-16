@@ -2,7 +2,7 @@
 
 namespace OneToMany\RichBundle\Attribute;
 
-abstract readonly class AbstractMapRequestProperty extends PropertySource
+abstract readonly class AbstractMapRequestProperty extends AbstractMappedProperty
 {
     /**
      * @param ?non-empty-string $name

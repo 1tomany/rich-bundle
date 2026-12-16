@@ -90,8 +90,8 @@ final class InputParserTest extends TestCase
     {
         $this->expectExceptionObject(HttpException::create(422, 'Parsing the request failed because the Content-Type header was missing or malformed.'));
 
-        $request = new Request(content: '{"id": 10}');
-        $this->assertNotEmpty($request->getContent());
+        $request = new Request(content: '{"id":10,"name":"Vic"}');
+        $this->assertFalse($request->headers->has('Content-Type'));
 
         $this->createInputParser()->parse($request, InputInterface::class);
     }
@@ -177,8 +177,10 @@ final class InputParserTest extends TestCase
         $this->createInputParser()->parse(new Request(query: []), $class::class);
     }
 
-    public function testParsingInputUsesDefaultValueIfNotMapped(): void
+    public function testParsingRequestUsesDefaultValueIfNotMapped(): void
     {
+        $requestQueryId = random_int(1, 100);
+
         $class = new class implements InputInterface {
             public function __construct(
                 #[MapRequestQuery]
@@ -196,7 +198,7 @@ final class InputParserTest extends TestCase
         };
 
         $request = new Request(query: [
-            'id' => random_int(1, 100),
+            'id' => $requestQueryId,
         ]);
 
         $this->assertTrue($request->query->has('id'));
@@ -205,7 +207,7 @@ final class InputParserTest extends TestCase
         $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
-        $this->assertEquals($request->query->get('id'), $input->id);
+        $this->assertEquals($requestQueryId, $input->id);
         $this->assertEquals($class->name, $input->name);
     }
 
@@ -242,7 +244,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($request->query->get('name'), $input->name);
     }
 
-    public function testParsingRequestDoesNotOverwriteIgnoredPropertyDefaultValue(): void
+    public function testParsingRequestDoesNotOverwriteIgnoredPropertyWithDefaultValue(): void
     {
         $class = new class implements InputInterface {
             #[PropertyIgnored]

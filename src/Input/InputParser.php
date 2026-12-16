@@ -2,6 +2,7 @@
 
 namespace OneToMany\RichBundle\Input;
 
+use OneToMany\RichBundle\Attribute\AbstractMappedProperty;
 use OneToMany\RichBundle\Attribute\AbstractMapRequestProperty;
 use OneToMany\RichBundle\Attribute\MapContainerParameter;
 use OneToMany\RichBundle\Attribute\MapCurrentUser;
@@ -17,7 +18,6 @@ use OneToMany\RichBundle\Attribute\MapRequestServer;
 use OneToMany\RichBundle\Attribute\MapRequestUri;
 use OneToMany\RichBundle\Attribute\MapRouteParameter;
 use OneToMany\RichBundle\Attribute\PropertyIgnored;
-use OneToMany\RichBundle\Attribute\PropertySource;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Input\InputParserInterface;
@@ -284,14 +284,14 @@ readonly class InputParser implements InputParserInterface
     }
 
     /**
-     * @return list<PropertySource>
+     * @return list<AbstractMappedProperty>
      */
     private function findSources(
         \ReflectionProperty $property,
     ): array {
         $propertySources = null;
 
-        foreach ($property->getAttributes(PropertySource::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
+        foreach ($property->getAttributes(AbstractMappedProperty::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
             $propertySources[] = $attribute->newInstance();
         }
 
@@ -300,7 +300,7 @@ readonly class InputParser implements InputParserInterface
 
     private function appendProperty(
         \ReflectionProperty $property,
-        PropertySource $source,
+        AbstractMappedProperty $source,
         mixed $value,
     ): void {
         // Ensure nullified sources support null property values
