@@ -909,11 +909,13 @@ final class InputParserTest extends TestCase
             '_route' => 'app_index',
         ];
 
-        $input = $this->createInputParser()->parse(new Request(attributes: $attributes), $class::class);
+        $request = new Request(attributes: $attributes);
+
+        $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
         $this->assertEquals($attributes['_token'], $input->token);
-        $this->assertSame($attributes, $input->attributes);
+        $this->assertSame($request->attributes->all(), $input->attributes);
     }
 
     public function testMappingRequestCookie(): void
