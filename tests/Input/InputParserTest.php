@@ -87,7 +87,7 @@ final class InputParserTest extends TestCase
         self::$validator = Validation::createValidatorBuilder()->enableAttributeMapping()->getValidator();
     }
 
-    public function testParsingRequestRequiresContentTypeHeaderWithNonEmptyBody(): void
+    public function testDecodingRequestRequiresContentTypeHeaderWithNonEmptyBody(): void
     {
         $this->expectExceptionObject(HttpException::create(422, 'Parsing the request failed because the Content-Type header was missing or malformed.'));
 
@@ -97,7 +97,7 @@ final class InputParserTest extends TestCase
         $this->createInputParser()->parse($request, InputInterface::class);
     }
 
-    public function testParsingRequestRequiresValidFormatAndDecoder(): void
+    public function testDecodingRequestRequiresValidFormatAndDecoder(): void
     {
         $this->expectExceptionObject(HttpException::create(400, 'Parsing the request failed because the content could not be decoded as "txt".'));
 
@@ -115,7 +115,7 @@ final class InputParserTest extends TestCase
     }
 
     #[DoesNotPerformAssertions]
-    public function testParsingRequestDoesNotAttemptToDeserializeEmptyRequestContent(): void
+    public function testDecodingRequestDoesNotAttemptToDeserializeEmptyRequestContent(): void
     {
         $class = new class implements InputInterface {
             public function toCommand(): CommandInterface
@@ -128,7 +128,7 @@ final class InputParserTest extends TestCase
     }
 
     #[DataProvider('providerContentTypeAndMalformedContent')]
-    public function testParsingRequestRequiresNonMalformedContent(
+    public function testDecodingRequestRequiresNonMalformedContent(
         string $contentType,
         string $content,
     ): void {
@@ -161,7 +161,7 @@ final class InputParserTest extends TestCase
         return $provider;
     }
 
-    public function testParsingRequestRequiresDefaultValueIfValueNotMapped(): void
+    public function testMappingRequestQueryRequiresDefaultValueIfValueNotMapped(): void
     {
         $this->expectException(ValidationFailedException::class);
 
@@ -178,7 +178,7 @@ final class InputParserTest extends TestCase
         $this->createInputParser()->parse(new Request(query: []), $class::class);
     }
 
-    public function testParsingRequestUsesDefaultValueIfNotMapped(): void
+    public function testMappingRequestQueryUsesDefaultValueIfNotMapped(): void
     {
         $requestQueryId = random_int(1, 100);
 
@@ -212,7 +212,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($class->name, $input->name);
     }
 
-    public function testParsingRequestOverwritesDefaultValueIfMapped(): void
+    public function testMappingRequestQueryOverwritesDefaultValueIfMapped(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -245,7 +245,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($request->query->get('name'), $input->name);
     }
 
-    public function testParsingRequestDoesNotOverwriteIgnoredPropertyWithDefaultValue(): void
+    public function testPropertyIgnoredDoesNotOverwriteDefaultValue(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -325,7 +325,7 @@ final class InputParserTest extends TestCase
         $this->assertSame($request->query->all()['tags'], $input->tags);
     }
 
-    public function testParsingRequestCallsDefinedCallbackFunction(): void
+    public function testMappingRequestQueryCallsDefinedCallbackFunction(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -358,7 +358,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($nameRot13, $input->name);
     }
 
-    public function testParsingRequestTrimsNonNullScalarValues(): void
+    public function testMappingRequestQueryTrimsNonNullScalarValues(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -421,7 +421,7 @@ final class InputParserTest extends TestCase
         $this->assertEquals($query['notes'], $input->notes);
     }
 
-    public function testParsingRequestRequiresPropertiesToAllowNullsIfNullified(): void
+    public function testMappingRequestQueryRequiresPropertiesToAllowNullsIfNullified(): void
     {
         $this->expectExceptionObject(HttpException::create(400, 'Parsing the request failed because the property "name" is not nullable.'));
 
@@ -448,7 +448,7 @@ final class InputParserTest extends TestCase
         $this->createInputParser()->parse($request, $class::class);
     }
 
-    public function testParsingRequestDoesNotNullifyEmptyIntegerProperties(): void
+    public function testMappingRequestQueryDoesNotNullifyEmptyIntegerProperties(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -478,7 +478,7 @@ final class InputParserTest extends TestCase
         $this->assertSame($query['uId'], $input->uId);
     }
 
-    public function testParsingRequestNullifiesNullablePropertiesIfValueIsEmptyString(): void
+    public function testMappingRequestQueryNullifiesNullablePropertiesIfValueIsEmptyString(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
@@ -488,17 +488,17 @@ final class InputParserTest extends TestCase
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?int $age = null,
+                public ?int $age = 1,
 
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?string $name = null,
+                public ?string $name = 'Modesto',
 
                 #[MapRequestQuery(
                     nullify: true,
                 )]
-                public ?string $color = null,
+                public ?string $color = 'red',
             ) {
             }
 
@@ -523,7 +523,7 @@ final class InputParserTest extends TestCase
         $this->assertNull($input->color);
     }
 
-    public function testParsingRequestDoesNotOverwriteDefaultData(): void
+    public function testMappingRequestPayloadDoesNotOverwriteDefaultData(): void
     {
         $defaultData = [
             'age' => random_int(1, 100),
