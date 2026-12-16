@@ -22,14 +22,14 @@ final class LockTraitTest extends TestCase
     #[\Override]
     protected function setUp(): void
     {
+        parent::setUp();
+
         $this->lockFactory = new LockFactory(
             store: new InMemoryStore(),
         );
-
-        parent::setUp();
     }
 
-    public function testSomething(): void
+    public function testAcquiringAndReleasingLock(): void
     {
         $key = sprintf('test:%s', uniqid());
 

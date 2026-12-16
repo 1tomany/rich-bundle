@@ -20,6 +20,7 @@
     },
     "require-dev": {
         "doctrine/dbal": "^4.6",
+        "doctrine/orm": "^3.8",
         "fakerphp/faker": "^1.24",
         "friendsofphp/php-cs-fixer": "^3.95",
         "monolog/monolog": "^3.13",
