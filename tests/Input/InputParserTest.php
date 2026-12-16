@@ -26,8 +26,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\DependencyInjection\Container;
-use Symfony\Component\DependencyInjection\ParameterBag\ContainerBag;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -1293,6 +1291,6 @@ final class InputParserTest extends TestCase
     private function createInputParser(
         array $parameters = [],
     ): InputParserInterface {
-        return new InputParser(new ContainerBag(new Container(new ParameterBag($parameters))), self::$serializer, self::$validator);
+        return new InputParser(new ParameterBag($parameters), self::$serializer, self::$validator);
     }
 }

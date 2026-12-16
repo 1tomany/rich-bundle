@@ -25,6 +25,7 @@ use OneToMany\RichBundle\Exception\HttpException;
 use OneToMany\RichBundle\Exception\RuntimeException;
 use OneToMany\RichBundle\Validator\UninitializedProperties;
 use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -54,7 +55,7 @@ readonly class InputParser implements InputParserInterface
     private ParameterBag $data;
 
     public function __construct(
-        private ContainerBagInterface $containerBag,
+        private ContainerBagInterface|ParameterBagInterface $parameterBag,
         private SerializerInterface&DecoderInterface&DenormalizerInterface $serializer,
         private ValidatorInterface $validator,
         private ?TokenStorageInterface $tokenStorage = null,
@@ -147,8 +148,8 @@ readonly class InputParser implements InputParserInterface
                     }
                 }
 
-                if ($source instanceof MapContainerParameter && $this->containerBag->has($name)) {
-                    $this->appendProperty($property, $source, $this->containerBag->get($name));
+                if ($source instanceof MapContainerParameter && $this->parameterBag->has($name)) {
+                    $this->appendProperty($property, $source, $this->parameterBag->get($name));
                 }
 
                 if ($source instanceof MapRequestContent) {
