@@ -887,7 +887,9 @@ final class InputParserTest extends TestCase
     {
         $class = new class implements InputInterface {
             public function __construct(
-                #[MapRequestAttribute(name: '_token')]
+                #[MapRequestAttribute(
+                    name: '_token',
+                )]
                 public ?string $token = null,
 
                 /**
@@ -904,17 +906,15 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $attributes = [
+        $request = new Request(attributes: [
             '_token' => uniqid(),
             '_route' => 'app_index',
-        ];
-
-        $request = new Request(attributes: $attributes);
+        ]);
 
         $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
-        $this->assertEquals($attributes['_token'], $input->token);
+        $this->assertEquals($request->attributes->get('_token'), $input->token);
         $this->assertSame($request->attributes->all(), $input->attributes);
     }
 
@@ -922,7 +922,9 @@ final class InputParserTest extends TestCase
     {
         $class = new class implements InputInterface {
             public function __construct(
-                #[MapRequestCookie(name: '_user_id')]
+                #[MapRequestCookie(
+                    name: '_user_id',
+                )]
                 public ?string $uid = null,
 
                 /**
@@ -939,16 +941,16 @@ final class InputParserTest extends TestCase
             }
         };
 
-        $cookies = [
+        $request = new Request(cookies: [
             '_user_id' => uniqid(),
             '_session' => uniqid(),
-        ];
+        ]);
 
-        $input = $this->createInputParser()->parse(new Request(cookies: $cookies), $class::class);
+        $input = $this->createInputParser()->parse($request, $class::class);
 
         $this->assertInstanceOf($class::class, $input);
-        $this->assertEquals($cookies['_user_id'], $input->uid);
-        $this->assertSame($cookies, $input->cookies);
+        $this->assertEquals($request->cookies->get('_user_id'), $input->uid);
+        $this->assertSame($request->cookies->all(), $input->cookies);
     }
 
     /**
@@ -968,89 +970,101 @@ final class InputParserTest extends TestCase
      */
     public static function providerInputWithAllArgumentOnNonArrayProperty(): \Generator
     {
-        yield 'MapRequestAttribute' => [(new class(value: false) implements InputInterface {
-            public function __construct(
-                #[MapRequestAttribute(all: true)]
-                public bool $value,
-            ) {
-            }
+        yield 'MapRequestAttribute' => [
+            new class(value: false) implements InputInterface {
+                public function __construct(
+                    #[MapRequestAttribute(all: true)]
+                    public bool $value,
+                ) {
+                }
 
-            public function toCommand(): CommandInterface
-            {
-                throw new \Exception('Not implemented!');
-            }
-        })::class];
+                public function toCommand(): CommandInterface
+                {
+                    throw new \Exception('Not implemented!');
+                }
+            }::class,
+        ];
 
-        yield 'MapRequestCookie' => [(new class(value: '') implements InputInterface {
-            public function __construct(
-                #[MapRequestCookie(all: true)]
-                public string $value,
-            ) {
-            }
+        yield 'MapRequestCookie' => [
+            new class(value: '') implements InputInterface {
+                public function __construct(
+                    #[MapRequestCookie(all: true)]
+                    public string $value,
+                ) {
+                }
 
-            public function toCommand(): CommandInterface
-            {
-                throw new \Exception('Not implemented!');
-            }
-        })::class];
+                public function toCommand(): CommandInterface
+                {
+                    throw new \Exception('Not implemented!');
+                }
+            }::class,
+        ];
 
-        yield 'MapRequestHeader' => [(new class(value: null) implements InputInterface {
-            public function __construct(
-                #[MapRequestHeader(all: true)]
-                public ?string $value,
-            ) {
-            }
+        yield 'MapRequestHeader' => [
+            new class(value: null) implements InputInterface {
+                public function __construct(
+                    #[MapRequestHeader(all: true)]
+                    public ?string $value,
+                ) {
+                }
 
-            public function toCommand(): CommandInterface
-            {
-                throw new \Exception('Not implemented!');
-            }
-        })::class];
+                public function toCommand(): CommandInterface
+                {
+                    throw new \Exception('Not implemented!');
+                }
+            }::class,
+        ];
 
-        yield 'MapRequestPayload' => [(new class(value: 0) implements InputInterface {
-            public function __construct(
-                #[MapRequestPayload(all: true)]
-                public int $value,
-            ) {
-            }
+        yield 'MapRequestPayload' => [
+            new class(value: 0) implements InputInterface {
+                public function __construct(
+                    #[MapRequestPayload(all: true)]
+                    public int $value,
+                ) {
+                }
 
-            public function toCommand(): CommandInterface
-            {
-                throw new \Exception('Not implemented!');
-            }
-        })::class];
+                public function toCommand(): CommandInterface
+                {
+                    throw new \Exception('Not implemented!');
+                }
+            }::class,
+        ];
 
-        yield 'MapRequestQuery' => [(new class(value: []) implements InputInterface {
-            public function __construct(
-                /**
-                 * @var array<string, mixed>|string
-                 */
-                #[MapRequestQuery(all: true)]
-                public array|string $value,
-            ) {
-            }
+        yield 'MapRequestQuery' => [
+            new class(value: []) implements InputInterface {
+                public function __construct(
+                    /**
+                     * @var array<string, mixed>|string
+                     */
+                    #[MapRequestQuery(all: true)]
+                    public array|string $value,
+                ) {
+                }
 
-            public function toCommand(): CommandInterface
-            {
-                throw new \Exception('Not implemented!');
-            }
-        })::class];
+                public function toCommand(): CommandInterface
+                {
+                    throw new \Exception('Not implemented!');
+                }
+            }::class,
+        ];
 
-        yield 'MapRequestServer' => [(new class(value: new \ArrayObject()) implements InputInterface {
-            public function __construct(
-                /**
-                 * @var \ArrayObject<string, mixed>
-                 */
-                #[MapRequestServer(all: true)]
-                public \ArrayObject $value,
-            ) {
-            }
+        yield 'MapRequestServer' => [
+            new class(value: new \ArrayObject()) implements InputInterface {
+                public function __construct(
+                    /**
+                     * @var \ArrayObject<string, mixed>
+                     */
+                    #[MapRequestServer(all: true)]
+                    public \ArrayObject $value,
+                ) {
+                }
 
-            public function toCommand(): CommandInterface
-            {
-                throw new \Exception('Not implemented!');
-            }
-        })::class];
+                public function toCommand(): CommandInterface
+                {
+                    throw new \Exception('Not implemented!');
+                }
+            }::class,
+        ];
     }
 
     public function testMappingRouteParameter(): void
