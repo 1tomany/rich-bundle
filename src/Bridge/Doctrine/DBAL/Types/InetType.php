@@ -11,21 +11,26 @@ final class InetType extends StringType
 
     /**
      * @see Doctrine\DBAL\Types\Type
+     *
+     * @return 'inet'
      */
     #[\Override]
-    public function getSQLDeclaration(array $column, AbstractPlatform $platform): string
-    {
+    public function getSQLDeclaration(
+        array $column,
+        AbstractPlatform $platform,
+    ): string {
         return 'inet';
     }
 
     /**
      * @see Doctrine\DBAL\Types\Type
      *
-     * @return list<string>
+     * @return array{'inet'}
      */
     #[\Override]
-    public function getMappedDatabaseTypes(AbstractPlatform $platform): array
-    {
+    public function getMappedDatabaseTypes(
+        AbstractPlatform $platform,
+    ): array {
         return ['inet'];
     }
 }

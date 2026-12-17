@@ -3,8 +3,7 @@
 namespace OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
-use Doctrine\ORM\Query\AST\InputParameter;
-use Doctrine\ORM\Query\AST\Literal;
+use Doctrine\ORM\Query\AST\Node;
 use Doctrine\ORM\Query\AST\PathExpression;
 use Doctrine\ORM\Query\Parser;
 use Doctrine\ORM\Query\QueryException;
@@ -14,17 +13,19 @@ use Doctrine\ORM\Query\TokenType;
 use function sprintf;
 
 /**
- * "EARTH_BOX" "(" PathExpression "," InputParameter|Literal "," InputParameter|Literal "," InputParameter|Literal ")".
+ * "EARTH_BOX" "(" SingleValuedPathExpression "," SimpleArithmeticExpression "," SimpleArithmeticExpression "," SimpleArithmeticExpression ")".
  */
 final class EarthBoxFunction extends FunctionNode
 {
     private ?PathExpression $earthColumn = null;
-    private InputParameter|Literal|null $latitude = null;
-    private InputParameter|Literal|null $longitude = null;
-    private InputParameter|Literal|null $boxSize = null;
+    private Node|string|null $latitude = null;
+    private Node|string|null $longitude = null;
+    private Node|string|null $boxSize = null;
 
     /**
      * @see Doctrine\ORM\Query\AST\Functions\FunctionNode
+     *
+     * @throws QueryException when the function is not syntactically valid
      */
     #[\Override]
     public function parse(Parser $parser): void
@@ -33,47 +34,20 @@ final class EarthBoxFunction extends FunctionNode
         $parser->match(TokenType::T_IDENTIFIER);
         $parser->match(TokenType::T_OPEN_PARENTHESIS);
 
-        // earth Column
+        // Earth column
         $this->earthColumn = $parser->SingleValuedPathExpression();
 
         // Latitude
         $parser->match(TokenType::T_COMMA);
-        $latitude = $parser->ScalarExpression();
-
-        if (
-            !$latitude instanceof InputParameter
-            && !$latitude instanceof Literal
-        ) {
-            throw new QueryException('The latitude must be an input parameter or numeric literal.');
-        }
-
-        $this->latitude = $latitude;
+        $this->latitude = $parser->SimpleArithmeticExpression();
 
         // Longitude
         $parser->match(TokenType::T_COMMA);
-        $longitude = $parser->ScalarExpression();
+        $this->longitude = $parser->SimpleArithmeticExpression();
 
-        if (
-            !$longitude instanceof InputParameter
-            && !$longitude instanceof Literal
-        ) {
-            throw new QueryException('The longitude must be an input parameter or numeric literal.');
-        }
-
-        $this->longitude = $longitude;
-
-        // Box Size
+        // Box size
         $parser->match(TokenType::T_COMMA);
-        $boxSize = $parser->ScalarExpression();
-
-        if (
-            !$boxSize instanceof InputParameter
-            && !$boxSize instanceof Literal
-        ) {
-            throw new QueryException('The box size must be an input parameter or numeric literal.');
-        }
-
-        $this->boxSize = $boxSize;
+        $this->boxSize = $parser->SimpleArithmeticExpression();
 
         // )
         $parser->match(TokenType::T_CLOSE_PARENTHESIS);
@@ -98,6 +72,6 @@ final class EarthBoxFunction extends FunctionNode
             throw new QueryException(sprintf('The "%s" function must be parsed before it can generate any SQL.', $this->name));
         }
 
-        return sprintf('%s <@ earth_box(ll_to_earth(%s, %s), %s)', $this->earthColumn->dispatch($sqlWalker), $this->latitude->dispatch($sqlWalker), $this->longitude->dispatch($sqlWalker), $this->boxSize->dispatch($sqlWalker));
+        return sprintf('%s <@ earth_box(ll_to_earth(%s, %s), %s)', $sqlWalker->walkPathExpression($this->earthColumn), $sqlWalker->walkSimpleArithmeticExpression($this->latitude), $sqlWalker->walkSimpleArithmeticExpression($this->longitude), $sqlWalker->walkSimpleArithmeticExpression($this->boxSize));
     }
 }
