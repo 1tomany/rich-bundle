@@ -4,6 +4,7 @@ namespace OneToMany\RichBundle\Tests\Input;
 
 use OneToMany\RichBundle\Attribute\MapContainerParameter;
 use OneToMany\RichBundle\Attribute\MapCurrentUser;
+use OneToMany\RichBundle\Attribute\MapNothing;
 use OneToMany\RichBundle\Attribute\MapRequestAttribute;
 use OneToMany\RichBundle\Attribute\MapRequestClientIp;
 use OneToMany\RichBundle\Attribute\MapRequestContent;
@@ -15,7 +16,6 @@ use OneToMany\RichBundle\Attribute\MapRequestQuery;
 use OneToMany\RichBundle\Attribute\MapRequestServer;
 use OneToMany\RichBundle\Attribute\MapRequestUri;
 use OneToMany\RichBundle\Attribute\MapRouteParameter;
-use OneToMany\RichBundle\Attribute\PropertyIgnored;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Input\InputParserInterface;
@@ -248,11 +248,11 @@ final class InputParserTest extends TestCase
         $this->assertEquals($request->query->get('name'), $input->name);
     }
 
-    public function testPropertyIgnoredDoesNotOverwriteDefaultValue(): void
+    public function testMappingNothingDoesNotOverwriteDefaultValue(): void
     {
         $class = new class implements InputInterface {
             public function __construct(
-                #[PropertyIgnored]
+                #[MapNothing]
                 public string $name = 'Modesto',
             ) {
             }
@@ -387,7 +387,7 @@ final class InputParserTest extends TestCase
             ) {
             }
 
-            #[PropertyIgnored]
+            #[MapNothing]
             public string $birthday {
                 get => $this->dob->format('F d, Y');
             }

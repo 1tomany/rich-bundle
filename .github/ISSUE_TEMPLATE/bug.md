@@ -12,7 +12,9 @@ Brief description of the bug.
 
 ### Steps to reproduce
 
-1.
+1. Install the bundle
+2. Create a RICH domain
+3. Run the command ...
 
 ### Expected behavior
 
@@ -24,7 +26,7 @@ If applicable, add screenshots or screen recordings to help explain the bug.
 
 ### Environment
 
-- **Operating system:** REQUIRED
+- **OS version:** REQUIRED
 - **PHP version:** REQUIRED
 
 ### Notes

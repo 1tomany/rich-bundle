@@ -19,6 +19,15 @@ onetomany_rich:
 - `request_listener.content_type_formats` The request body formats the server accepts. Any other format gets a 415.
 - `request_listener.serialized_uri_prefix` The two header checks above apply only to URIs that start with this prefix. Exceptions thrown on these URIs are serialized into the response format. A `ResultInterface` returned from any controller is always serialized, whatever the URI.
 
+## Request errors raised by the bundle
+
+| Status | Cause                                                                                                                |
+| :----: | -------------------------------------------------------------------------------------------------------------------- |
+|  400   | Body could not be decoded, denormalization failed, a non-nullable property was nullified, or validation failed       |
+|  406   | The `Accept` header prefers a format not in `accept_formats` (routes under the configured prefix, `/api` by default) |
+|  415   | The `Content-Type` is not in `content_type_formats` (routes under the same prefix)                                   |
+|  422   | A request body was sent without a usable `Content-Type` header                                                       |
+
 ## Doctrine types and DQL functions
 
 When DoctrineBundle and `doctrine/orm` are installed, the bundle registers these automatically. They require PostgreSQL, and `earth` also needs the `cube` and `earthdistance` extensions.

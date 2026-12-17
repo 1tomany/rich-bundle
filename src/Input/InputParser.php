@@ -6,6 +6,7 @@ use OneToMany\RichBundle\Attribute\AbstractMappedProperty;
 use OneToMany\RichBundle\Attribute\AbstractMappedRequestProperty;
 use OneToMany\RichBundle\Attribute\MapContainerParameter;
 use OneToMany\RichBundle\Attribute\MapCurrentUser;
+use OneToMany\RichBundle\Attribute\MapNothing;
 use OneToMany\RichBundle\Attribute\MapRequestAttribute;
 use OneToMany\RichBundle\Attribute\MapRequestClientIp;
 use OneToMany\RichBundle\Attribute\MapRequestContent;
@@ -17,7 +18,6 @@ use OneToMany\RichBundle\Attribute\MapRequestQuery;
 use OneToMany\RichBundle\Attribute\MapRequestServer;
 use OneToMany\RichBundle\Attribute\MapRequestUri;
 use OneToMany\RichBundle\Attribute\MapRouteParameter;
-use OneToMany\RichBundle\Attribute\PropertyIgnored;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Input\InputParserInterface;
@@ -128,8 +128,8 @@ readonly class InputParser implements InputParserInterface
         $class = new \ReflectionClass($type);
 
         foreach ($class->getProperties() as $property) {
-            // Skip explicitly ignored properties
-            if ($this->isPropertyIgnored($property)) {
+            // Skip properties that explicitly map nothing
+            if ($this->mapsNothing($property)) {
                 continue;
             }
 
@@ -270,10 +270,10 @@ readonly class InputParser implements InputParserInterface
         }
     }
 
-    private function isPropertyIgnored(
+    private function mapsNothing(
         \ReflectionProperty $property,
     ): bool {
-        return 0 !== count($property->getAttributes(PropertyIgnored::class));
+        return 0 !== count($property->getAttributes(MapNothing::class));
     }
 
     private function isArrayProperty(

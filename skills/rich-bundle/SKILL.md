@@ -83,9 +83,18 @@ Full examples of every class type are in [references/examples.md](references/exa
 - `toCommand()` has `#[\Override]` and a `@see` docblock. It casts the values into the Command's constructor, e.g. `(string) $this->name`.
 - No services or dependencies; only plain PHP logic.
 - A property with no source attribute is read from the request body (`#[MapRequestPayload]`).
-- After mapping, a property that is still unset and has no default fails validation. Give optional properties a default, or mark them `#[PropertyIgnored]` and give them a default.
+- After mapping, a property that is still unset and has no default fails validation. Give optional properties a default, or mark them `#[MapNothing]` and give them a default.
 
-The source attributes are `#[MapRequestPayload]`, `#[MapRequestQuery]`, `#[MapRouteParameter]`, `#[MapCurrentUser]`, `#[MapRequestFile]`, and others. Their arguments are `name`, `trim`, `nullify`, `callback`, and `all`. See [references/property-sources.md](references/property-sources.md) before you write or change an Input class.
+The source attributes are `#[MapRequestPayload]`, `#[MapRequestQuery]`, `#[MapRouteParameter]`, `#[MapCurrentUser]`, `#[MapRequestFile]`, and others. Their arguments are `name`, `trim`, `nullify`, `callback`, and `all`.
+
+Before you write or change an Input class, read these sections of the bundle's README, which document every source attribute, its arguments, and how mapping and validation work:
+
+- `#### Property sources`
+- `#### Additional property source arguments`
+- `#### Input denormalization`
+- `#### Input validation`
+
+In an application, the README is at `vendor/1tomany/rich-bundle/README.md`, relative to the project root. It matches the installed version of the bundle, so prefer it. In the bundle's own repository, it is `README.md` at the root. If neither file exists, read https://github.com/1tomany/rich-bundle/blob/master/README.md.
 
 ### Handler (`Action/Handler/{Action}Handler.php`)
 

@@ -331,33 +331,39 @@ Classes that implement the `OneToMany\RichBundle\Contract\Action\InputInterface`
 
 You'll also notice some new attributes: `#[MapCurrentUser]`, `#[MapRequestPayload]`, and `#[MapRequestClientIp]`. These allow you to indicate where the data should come from. Symfony's own `#[MapRequestPayload]` attribute introduced in Symfony 6.3 is powerful, but limiting in that it assumes everything comes from the request content. This bundle provides its own set of attributes in the `OneToMany\RichBundle\Attribute` namespace that allow you to specify the source of each property. Attributes prefixed with `MapRequest` map data from the Symfony `Request` object.
 
-All source attributes extend from a common base attribute named `AbstractMappedProperty` which has a constructor with the following arguments:
+All source attributes extend from a common base attribute named `AbstractMappedProperty`, which has a constructor with the following arguments:
 
-- `string|null $name = null` The name of the _key_ to find in the request data. The `InputParser` uses the property name if this argument is left `null`.
-- `bool $trim = true` If string values should be trimmed: `'Vic '` would become `'Vic'`.
-- `bool $nullify = false` If empty string values should be nullified: `''` would become `null`. Combining this with `trim` being `true` would convert `'   '` to `null`.
-- `callback|null $callback = null` A callback to apply to the value before it is injected. Any valid arguments to `call_user_func()` are allowed here.
+| Argument   | Type        | Default | Description                                                                                                      |
+| ---------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `name`     | `?string`   | `null`  | The name of the _key_ to find in the request data. The `InputParser` uses the property name when this is `null`. |
+| `trim`     | `bool`      | `true`  | Trims string values: `'Vic '` becomes `'Vic'`.                                                                   |
+| `nullify`  | `bool`      | `false` | Converts empty strings to `null`: `''` becomes `null`. Combined with `trim`, `'   '` also becomes `null`.        |
+| `callback` | `?callable` | `null`  | A callback applied to the value before it is injected. Any valid arguments to `call_user_func()` are allowed.    |
 
 The `#[MapRequestAttribute]`, `#[MapRequestCookie]`, `#[MapRequestHeader]`, `#[MapRequestPayload]`, `#[MapRequestQuery]`, and `#[MapRequestServer]` attributes extend the `AbstractMappedRequestProperty` attribute, which adds a fifth argument:
 
-- `bool $all = false` If the entire request bag should be mapped to the property as an array. The `name` argument is ignored when this is `true`. The property **must** be type hinted as `array` or `?array`, otherwise a `OneToMany\RichBundle\Exception\RuntimeException` exception is thrown.
+| Argument | Type   | Default | Description                                                                                                                                                                                                                               |
+| -------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `all`    | `bool` | `false` | Maps the entire request bag to the property as an array, and ignores the `name` argument. The property **must** be type hinted as `array` or `?array`, otherwise a `OneToMany\RichBundle\Exception\RuntimeException` exception is thrown. |
 
-The `Request` class below refers to the `Symfony\Component\HttpFoundation\Request` class.
+The following attributes are available. `Request` refers to the `Symfony\Component\HttpFoundation\Request` class.
 
-- `#[MapContainerParameter('app.config_setting')]` Fetches a parameter named `app.config_setting` from the container. While the `name` argument is not strictly required, unless the container parameter is named identically to the class property, you'll need to provide it.
-- `#[MapCurrentUser]` Fetches the authenticated user and returns `null` or an instance of the `Symfony\Component\Security\Core\User\UserInterface` interface. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[MapRequestAttribute('_route')]` Fetches a request attribute named `_route`. Use `#[MapRequestAttribute(all: true)]` to map the request [`attributes`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
-- `#[MapRequestClientIp]` Returns the value from `Request::getClientIp()`. The `name` argument is ignored.
-- `#[MapRequestContent]` Fetches the raw request content.
-- `#[MapRequestCookie('_fbc')]` Fetches a cookie named `_fbc`. Use `#[MapRequestCookie(all: true)]` to map the request [`cookies`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
-- `#[MapRequestFile('avatar')]` Fetches a file named `avatar`. The property should be type hinted with the `Symfony\Component\HttpFoundation\File\UploadedFile` class. The `trim` and `nullify` arguments are ignored.
-- `#[MapRequestHeader('Content-Type')]` Fetches the `Content-Type` header. The name is not case-sensitive, and underscores and dashes can be swapped: `CONTENT_TYPE` would result in the same value. Use `#[MapRequestHeader(all: true)]` to map the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
-- `#[MapRequestPayload('user')]` Fetches a value named `user` from the request content. This bundle uses HTTP content negotiation via the `Content-Type` header to attempt to determine the type of content submitted. A standard Symfony installation allows you to use `form`, `json`, and `xml` formats by default. Use `#[MapRequestPayload(all: true)]` to map the entire decoded request content as an array.
-- `#[MapRequestQuery('id')]` Fetches a value named `id` from the query string. Use `#[MapRequestQuery(all: true)]` to map the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array.
-- `#[MapRequestServer('REQUEST_URI')]` Fetches a value named `REQUEST_URI` from the server parameters. The name is converted to uppercase, but unlike the `#[MapRequestHeader]` attribute, underscores and hyphens are not interchangeable. Use `#[MapRequestServer(all: true)]` to map the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) parameters as an array.
-- `#[MapRequestUri]` Returns the value from `Request::getUri()`. The `name` argument is ignored.
-- `#[MapRouteParameter('productId')]` Fetches a route parameter named `productId`.
-- `#[PropertyIgnored]` This property should be ignored.
+| Attribute                                        | Source                                                                                                       | Repeatable | Supports `all` | Notes                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[MapContainerParameter('app.config_setting')]` | The container parameter named `app.config_setting`                                                           | Yes        | No             | Provide the `name` argument unless the container parameter is named identically to the class property.                                                                                                                                                            |
+| `#[MapCurrentUser]`                              | The authenticated user, either `null` or an instance of `Symfony\Component\Security\Core\User\UserInterface` | No         | No             | The `name`, `trim`, and `nullify` arguments are ignored. Requires the Symfony Security Bundle.                                                                                                                                                                    |
+| `#[MapNothing]`                                  | Nothing                                                                                                      | No         | No             | The property is never mapped, so it must have a default value.                                                                                                                                                                                                    |
+| `#[MapRequestAttribute('_route')]`               | The request attribute named `_route`                                                                         | Yes        | Yes            | `all: true` maps the request [`attributes`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).                                                                                                                              |
+| `#[MapRequestClientIp]`                          | `Request::getClientIp()`                                                                                     | No         | No             | The `name` argument is ignored.                                                                                                                                                                                                                                   |
+| `#[MapRequestContent]`                           | The raw request content                                                                                      | No         | No             |                                                                                                                                                                                                                                                                   |
+| `#[MapRequestCookie('_fbc')]`                    | The cookie named `_fbc`                                                                                      | Yes        | Yes            | `all: true` maps the request [`cookies`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).                                                                                                                                 |
+| `#[MapRequestFile('avatar')]`                    | The uploaded file named `avatar`                                                                             | Yes        | No             | Type hint the property with `Symfony\Component\HttpFoundation\File\UploadedFile`. The `trim` and `nullify` arguments are ignored.                                                                                                                                 |
+| `#[MapRequestHeader('Content-Type')]`            | The `Content-Type` header                                                                                    | Yes        | Yes            | The name is not case-sensitive, and underscores and dashes are interchangeable: `CONTENT_TYPE` returns the same value. `all: true` maps the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).          |
+| `#[MapRequestPayload('user')]`                   | The value named `user` in the request content                                                                | Yes        | Yes            | The content is decoded based on the `Content-Type` header. A standard Symfony installation supports the `form`, `json`, and `xml` formats. `all: true` maps the entire decoded request content.                                                                   |
+| `#[MapRequestQuery('id')]`                       | The query string value named `id`                                                                            | Yes        | Yes            | `all: true` maps the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).                                                                                                                                   |
+| `#[MapRequestServer('REQUEST_URI')]`             | The server parameter named `REQUEST_URI`                                                                     | Yes        | Yes            | The name is converted to uppercase, but unlike `#[MapRequestHeader]`, underscores and dashes are not interchangeable. `all: true` maps the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) parameters. |
+| `#[MapRequestUri]`                               | `Request::getUri()`                                                                                          | No         | No             | The `name` argument is ignored.                                                                                                                                                                                                                                   |
+| `#[MapRouteParameter('productId')]`              | The route parameter named `productId`                                                                        | Yes        | No             |                                                                                                                                                                                                                                                                   |
 
 For example:
 
@@ -384,7 +390,7 @@ public function __construct(
 }
 ```
 
-If a property is not explicitly ignored or mapped, the value resolver will assume it uses the `#[MapRequestPayload]` attribute.
+If a property has neither a `#[MapNothing]` attribute nor a mapping attribute, the value resolver will assume it uses the `#[MapRequestPayload]` attribute.
 
 Several source attributes are also repeatable. This allows you to support multiple versions of an API without having to change the underlying input object. For example, the first version if your API might use a key named `email` but the second version of your API changed that to `username`. The attributes `#[MapCurrentUser]`, `#[MapRequestClientIp]`, `#[MapRequestContent]`, and `#[MapRequestUri]` are not repeatable.
 
@@ -420,7 +426,7 @@ final readonly class ReadAccountInput implements InputInterface
     }
 
     /**
-     * @see OneToMany\RichBundle\Contract\Action\CommandInterface
+     * @see OneToMany\RichBundle\Contract\Action\InputInterface
      */
     #[\Override]
     public function toCommand(): CommandInterface
@@ -519,7 +525,7 @@ Once the data from the request has been extracted, it is denormalized and used t
 
 The final step when resolving the input class is validating it. Each class goes through two rounds of validation. The first uses an internal validation constraint named `OneToMany\RichBundle\Validator\UninitializedProperties`. This constraint ensures that there are no uninitialized properties in the input object.
 
-A property is uninitialized if it was explicitly ignored or not mapped and does not have a default value.
+A property is uninitialized if it uses the `#[MapNothing]` attribute or was not mapped, and does not have a default value.
 
 If all properties are initialized, the resolver then validates the hydrated input object.
 
