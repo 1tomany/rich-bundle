@@ -34,6 +34,7 @@
         "1tomany/data-uri": "Provides a decoder to convert data into a self-destroying file object",
         "doctrine/dbal": "Provides the timezone middleware to set the timezone of each database connection",
         "doctrine/orm": "Registers the earth and inet types and the EARTH_BOX and EARTH_DISTANCE DQL functions",
+        "symfony/ai-mate": "Installs the rich-bundle agent skill so coding agents can build RICH applications",
         "symfony/maker-bundle": "Provides the make:rich-domain command to generate RICH domains",
         "symfony/security-bundle": "Provides an autowired TokenStorageInterface to extract authenticated users"
     },
@@ -68,5 +69,12 @@
     ],
     "config": {
         "sort-packages": true
+    },
+    "extra": {
+        "ai-mate": {
+            "skills": [
+                "skills"
+            ]
+        }
     }
 }

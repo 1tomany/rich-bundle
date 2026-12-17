@@ -61,9 +61,9 @@ onetomany_rich:
     doctrine:
         timezone: null
     request_listener:
-        accept_formats: ['json', 'xml']
-        content_type_formats: ['form', 'json']
-        serialized_uri_prefix: '/api'
+        accept_formats: ["json", "xml"]
+        content_type_formats: ["form", "json"]
+        serialized_uri_prefix: "/api"
 ```
 
 - `doctrine.timezone` When set to a valid timezone identifier, like `America/Chicago`, a Doctrine DBAL middleware sets the timezone of each new database connection by running `SET timezone = 'America/Chicago'`. This statement is specific to PostgreSQL, so the middleware is disabled by default. An invalid timezone throws an exception when the configuration is loaded.
@@ -365,6 +365,8 @@ The `Request` class below refers to the `Symfony\Component\HttpFoundation\Reques
 For example:
 
 ```php
+<?php
+
 public function __construct(
     // Maps the "age" key from the request content
     #[MapRequestPayload]
@@ -385,7 +387,7 @@ public function __construct(
 }
 ```
 
-If a property is not explicitly ignored or sourced, the value resolver will assume it uses the `#[MapRequestPayload]` attribute.
+If a property is not explicitly ignored or mapped, the value resolver will assume it uses the `#[MapRequestPayload]` attribute.
 
 Several source attributes are also repeatable. This allows you to support multiple versions of an API without having to change the underlying input object. For example, the first version if your API might use a key named `email` but the second version of your API changed that to `username`. The attributes `#[MapCurrentUser]`, `#[MapRequestClientIp]`, `#[MapRequestContent]`, and `#[MapRequestUri]` are not repeatable.
 
@@ -423,6 +425,7 @@ final readonly class ReadAccountInput implements InputInterface
     /**
      * @see OneToMany\RichBundle\Contract\Action\CommandInterface
      */
+    #[\Override]
     public function toCommand(): CommandInterface
     {
         return new ReadAccountCommand($this->username);
@@ -702,7 +705,19 @@ curl --location 'https://localhost:8000/api/accounts' \
 
 ## `SKILL.md` file
 
-You can find the `SKILL.md` file for this bundle in our `agent-skills` repository: [https://github.com/1tomany/agent-skills/tree/master/rich-bundle](https://github.com/1tomany/agent-skills/tree/master/rich-bundle).
+This bundle ships an agent skill in [`skills/rich-bundle`](skills/rich-bundle/SKILL.md) that teaches coding agents how to build RICH domains. It is declared as a [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate/skills.html) extension, so applications using Mate install it as `mate-rich-bundle` when they run `vendor/bin/mate discover`:
+
+```shell
+composer require --dev symfony/ai-mate
+vendor/bin/mate init
+vendor/bin/mate discover
+```
+
+Without Mate, install it with the [`skills`](https://github.com/vercel-labs/skills) CLI:
+
+```shell
+npx skills add 1tomany/rich-bundle
+```
 
 ## Conclusion
 
