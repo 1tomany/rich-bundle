@@ -143,7 +143,7 @@ We'll get into the purpose of each of these soon. The command has the following 
     - `Action\Input\ReadAccountInput`
     - `Framework\Command\ReadAccountCommand`
 
-Existing files are never overwritten, so you can run the command multiple times to generate any missing classes. The generated handlers and console command throw an `Exception\RuntimeException` until you implement them.
+Existing files are never overwritten, so you can run the command multiple times to generate any missing classes. The generated handlers throw an `Exception\RuntimeException` and the generated console command prints a warning until you implement them.
 
 Moving forward, lets assume we're working on a domain named `Account` for a Doctrine entity also named `Account` which uses a repository (shockingly) named `AccountRepository`.
 
@@ -269,7 +269,6 @@ use OneToMany\RichBundle\Attribute\MapRequestClientIp;
 use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -279,7 +278,7 @@ final readonly class CreateAccountInput implements InputInterface
 {
     public function __construct(
         #[MapCurrentUser]
-        public ?UserInterface $author,
+        public ?User $author,
 
         #[MapRequestPayload]
         #[Assert\NotBlank]
@@ -308,13 +307,13 @@ final readonly class CreateAccountInput implements InputInterface
         public ?\DateTimeImmutable $founded = null,
 
         #[MapRequestClientIp(nullify: true)]
-        #[Assert\Ip(version: 'all')]
+        #[Assert\Ip(version: Assert\Ip::ALL)]
         public ?string $ipAddress = null,
     ) {
     }
 
     /**
-     * @see OneToMany\RichBundle\Contract\Action\CommandInterface
+     * @see OneToMany\RichBundle\Contract\Action\InputInterface
      */
     #[\Override]
     public function toCommand(): CommandInterface
@@ -332,14 +331,14 @@ Classes that implement the `OneToMany\RichBundle\Contract\Action\InputInterface`
 
 You'll also notice some new attributes: `#[MapCurrentUser]`, `#[MapRequestPayload]`, and `#[MapRequestClientIp]`. These allow you to indicate where the data should come from. Symfony's own `#[MapRequestPayload]` attribute introduced in Symfony 6.3 is powerful, but limiting in that it assumes everything comes from the request content. This bundle provides its own set of attributes in the `OneToMany\RichBundle\Attribute` namespace that allow you to specify the source of each property. Attributes prefixed with `MapRequest` map data from the Symfony `Request` object.
 
-All source attributes extend from a common base attribute named `PropertySource` which has a constructor with the following arguments:
+All source attributes extend from a common base attribute named `AbstractMappedProperty` which has a constructor with the following arguments:
 
 - `string|null $name = null` The name of the _key_ to find in the request data. The `InputParser` uses the property name if this argument is left `null`.
 - `bool $trim = true` If string values should be trimmed: `'Vic '` would become `'Vic'`.
 - `bool $nullify = false` If empty string values should be nullified: `''` would become `null`. Combining this with `trim` being `true` would convert `'   '` to `null`.
 - `callback|null $callback = null` A callback to apply to the value before it is injected. Any valid arguments to `call_user_func()` are allowed here.
 
-The `#[MapRequestAttribute]`, `#[MapRequestCookie]`, `#[MapRequestHeader]`, `#[MapRequestPayload]`, `#[MapRequestQuery]`, and `#[MapRequestServer]` attributes extend the `AbstractMapRequestProperty` attribute, which adds a fifth argument:
+The `#[MapRequestAttribute]`, `#[MapRequestCookie]`, `#[MapRequestHeader]`, `#[MapRequestPayload]`, `#[MapRequestQuery]`, and `#[MapRequestServer]` attributes extend the `AbstractMappedRequestProperty` attribute, which adds a fifth argument:
 
 - `bool $all = false` If the entire request bag should be mapped to the property as an array. The `name` argument is ignored when this is `true`. The property **must** be type hinted as `array` or `?array`, otherwise a `OneToMany\RichBundle\Exception\RuntimeException` exception is thrown.
 
@@ -439,9 +438,9 @@ You can also combine chained sources. For example, you can have both a `#[MapReq
 
 #### Additional property source arguments
 
-Each source attribute has `trim` and `nullify` arguments as well. By default, `trim` is `true` and `nullify` is `false`. When `trim` is `true`, the resolver will convert any scalar value to a string and run the `trim()` function in it. The value will then be coerced back to the type specified by the property of the input class during denormalization.
+Each source attribute has `trim` and `nullify` arguments as well. By default, `trim` is `true` and `nullify` is `false`. When `trim` is `true`, the resolver will run the `trim()` function on any string value. The value will then be coerced to the type specified by the property of the input class during denormalization.
 
-When `nullify` is `true`, the resolver will convert any scalar value to `null` if the value is exactly an empty string. The underlying property must also allow null values, otherwise an `OneToMany\RichBundle\ValueResolver\Exception\PropertyIsNotNullableException` exception is thrown.
+When `nullify` is `true`, the resolver will convert a string value to `null` if the value is exactly an empty string. The underlying property must also allow null values, otherwise a `OneToMany\RichBundle\Exception\HttpException` exception with a `400` status code is thrown.
 
 Take the following input class as an example:
 
@@ -541,7 +540,6 @@ namespace App\Domain\Account\Action\Handler;
 
 use App\Entity\Account;
 use App\Domain\Account\Action\Command\CreateAccountCommand;
-use App\Domain\Account\Action\Input\CreateCustomerInput;
 use App\Domain\Account\Action\Handler\Exception\CreatingAccountFailedUserNotFoundException;
 use App\Domain\User\Contract\Repository\UserRepositoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -569,7 +567,7 @@ final readonly class CreateAccountHandler implements HandlerInterface
     {
         // Create the Account entity
         $account = Account::create(
-            command->name,
+            $command->name,
             $command->company,
             $command->email,
             $command->notes,
@@ -666,6 +664,7 @@ use App\Domain\Account\Action\Handler\CreateAccountHandler;
 use App\Domain\Account\Action\Input\CreateAccountInput;
 use OneToMany\RichBundle\Contract\Action\ResultInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[AsController]
 final readonly class CreateAccountController
@@ -678,6 +677,7 @@ final readonly class CreateAccountController
     /**
      * @return ResultInterface<Account>
      */
+    #[Route('/api/accounts', methods: ['POST'])]
     public function __invoke(
         CreateAccountInput $createAccountInput,
     ): ResultInterface {
@@ -699,6 +699,7 @@ curl --location 'https://localhost:8000/api/accounts' \
   --data-raw '{
     "name": "Modesto Herman",
     "company": "Flurp Plumbing, LLC",
+    "email": "modesto@flurpplumbing.com",
     "notes": "Plumbing company based out of Dallas, TX",
     "founded": "2002-08-25"
   }'
