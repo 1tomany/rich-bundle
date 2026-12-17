@@ -5,6 +5,7 @@ namespace OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware;
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\DBAL\Driver as DriverInterface;
 use Doctrine\DBAL\Driver\Connection;
+use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
 use Doctrine\DBAL\Exception\InvalidArgumentException;
 
@@ -41,7 +42,7 @@ final class TimezoneDriver extends AbstractDriverMiddleware
 
         try {
             $connection->exec(sprintf('SET timezone = %s', $connection->quote($this->timezone)));
-        } catch (\Doctrine\DBAL\Exception $e) {
+        } catch (DriverException $e) {
             throw new ConnectionException(sprintf('Setting the timezone to "%s" failed.', $this->timezone), previous: $e);
         }
 
