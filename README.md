@@ -239,7 +239,7 @@ use OneToMany\RichBundle\Contract\Action\CommandInterface;
 final readonly class CreateAccountCommand implements CommandInterface
 {
     public function __construct(
-        public ?int $userId,
+        public ?int $authorId,
         public string $name,
         public string $company,
         public string $email,
@@ -279,9 +279,7 @@ final readonly class CreateAccountInput implements InputInterface
 {
     public function __construct(
         #[MapCurrentUser]
-        #[Assert\Email]
-        #[Assert\Length(max: 128)]
-        public ?UserInterface $user,
+        public ?UserInterface $author,
 
         #[MapRequestPayload]
         #[Assert\NotBlank]
@@ -321,7 +319,7 @@ final readonly class CreateAccountInput implements InputInterface
     #[\Override]
     public function toCommand(): CommandInterface
     {
-        return new CreateAccountCommand($this->user?->getId(), (string) $this->name, (string) $this->company, (string) $this->email, $this->notes, $this->founded, $this->ipAddress);
+        return new CreateAccountCommand($this->author?->getId(), (string) $this->name, (string) $this->company, (string) $this->email, $this->notes, $this->founded, $this->ipAddress);
     }
 }
 ```
@@ -544,7 +542,7 @@ namespace App\Domain\Account\Action\Handler;
 use App\Entity\Account;
 use App\Domain\Account\Action\Command\CreateAccountCommand;
 use App\Domain\Account\Action\Input\CreateCustomerInput;
-use App\Domain\Account\Action\Handler\Exception\UserNotFoundForCreatingAccountException;
+use App\Domain\Account\Action\Handler\Exception\CreatingAccountFailedUserNotFoundException;
 use App\Domain\User\Contract\Repository\UserRepositoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use OneToMany\RichBundle\Action\Result\HandlerResult;
@@ -570,23 +568,23 @@ final readonly class CreateAccountHandler implements HandlerInterface
     public function handle(CommandInterface $command): ResultInterface
     {
         // Create the Account entity
-        $account = Account::create(...[
-            'name' => $command->name,
-            'company' => $command->company,
-            'email' => $command->email,
-            'notes' => $command->notes,
-            'founded' => $command->founded,
-            'ipAddress' => $command->ipAddress,
-        ]);
+        $account = Account::create(
+            command->name,
+            $command->company,
+            $command->email,
+            $command->notes,
+            $command->founded,
+            $command->ipAddress,
+        );
 
         // Attempt to find author
-        if (null !== $command->author) {
+        if (null !== $command->authorId) {
             $author = $this->userRepository->findOneById(...[
-                'userId' => $command->userId,
+                'userId' => $command->authorId,
             ]);
 
             if (null === $author) {
-                throw new UserNotFoundForCreatingAccountException($command->author);
+                throw new CreatingAccountFailedUserNotFoundException($account, $command->authorId);
             }
 
             $account->setAuthor($author);
@@ -620,7 +618,7 @@ In each of these scenarios, the handler is unaware of the HTTP context, so it ca
 
 #### Handler exceptions
 
-A very specifically named exception `App\Domain\Account\Action\Handler\Exception\UserNotFoundForCreatingAccountException` is thrown when the author user can't be found. I prefer to create a new exception class for each exception state. From just the name of the class, any developer can quickly tell what caused it to be thrown. A unique class for each exception also lets you standardize the error message and exception code.
+A very specifically named exception `App\Domain\Account\Action\Handler\Exception\CreatingAccountFailedUserNotFoundException` is thrown when the author user can't be found. I prefer to create a new exception class for each exception state. From just the name of the class, any developer can quickly tell what caused it to be thrown. A unique class for each exception also lets you standardize the error message and exception code.
 
 ```php
 <?php
@@ -628,18 +626,20 @@ A very specifically named exception `App\Domain\Account\Action\Handler\Exception
 namespace App\Domain\Account\Action\Handler\Exception;
 
 use App\Domain\Account\Exception\DomainException;
+use App\Entity\Account;
 use OneToMany\RichBundle\Attribute\HasUserMessage;
 
 use function sprintf;
 
 #[HasUserMessage]
-final class UserNotFoundForCreatingAccountException extends DomainException
+final class CreatingAccountFailedUserNotFoundException extends DomainException
 {
     public function __construct(
-        ?string $username,
+        Account $account,
+        int $userId,
         ?\Throwable $previous = null,
     ) {
-        parent::__construct(sprintf('The account could not be created because the user "%s" could not be found.', $username), 404, $previous);
+        parent::__construct(sprintf('Creating the account "%s" failed because user #%d could not be found.', $account->getName(), $userId), 404, $previous);
     }
 }
 ```
@@ -678,8 +678,9 @@ final readonly class CreateAccountController
     /**
      * @return ResultInterface<Account>
      */
-    public function __invoke(CreateAccountInput $createAccountInput): ResultInterface
-    {
+    public function __invoke(
+        CreateAccountInput $createAccountInput,
+    ): ResultInterface {
         $result = $this->createAccountHandler->handle(...[
             'command' => $createAccountInput->toCommand(),
         ]);
@@ -713,14 +714,8 @@ vendor/bin/mate init
 vendor/bin/mate discover
 ```
 
-Without Mate, install it with the [`skills`](https://github.com/vercel-labs/skills) CLI:
-
-```shell
-npx skills add 1tomany/rich-bundle
-```
-
 ## Conclusion
 
-I've been using this bundle (or rather, the code in this bundle) in production applications for more than two years, and it's provided a delightful developer experience. Each class has a single purpose, I can easily throw a long running handler into a message queue, testing is much simpler, and most importantly, I can change individual components without fear they'll break something unrelated.
+I've been using this bundle (or rather, the code in this bundle) in production applications for more than three years, and it's provided a delightful developer experience. Each class has a single purpose, I can easily throw a long running handler into a message queue, testing is much simpler, and most importantly, I can change individual components without fear they'll break something unrelated.
 
 It's time to make your application RICH!
