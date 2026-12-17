@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Bridge\Doctrine\DBAL\Types;
+namespace OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\StringType;

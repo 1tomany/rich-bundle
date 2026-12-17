@@ -52,6 +52,36 @@ The bundle integrates with the [Symfony Maker Bundle](https://symfony.com/bundle
 composer require --dev symfony/maker-bundle
 ```
 
+### Configure the bundle
+
+The bundle works without any configuration. To change the defaults below, create a file named `config/packages/onetomany_rich.yaml`:
+
+```yaml
+onetomany_rich:
+    doctrine:
+        timezone: null
+    request_listener:
+        accept_formats: ['json', 'xml']
+        content_type_formats: ['form', 'json']
+        serialized_uri_prefix: '/api'
+```
+
+- `doctrine.timezone` When set to a valid timezone identifier, like `America/Chicago`, a Doctrine DBAL middleware sets the timezone of each new database connection by running `SET timezone = 'America/Chicago'`. This statement is specific to PostgreSQL, so the middleware is disabled by default. An invalid timezone throws an exception when the configuration is loaded.
+- `request_listener.accept_formats` The formats the server can respond with. A request whose `Accept` header prefers a different format is rejected with a `406 Not Acceptable` response. The first format is used when the client does not prefer any of them.
+- `request_listener.content_type_formats` The formats the server can decode. A request whose `Content-Type` header is a different format is rejected with a `415 Unsupported Media Type` response.
+- `request_listener.serialized_uri_prefix` The `Accept` and `Content-Type` headers are only checked for requests whose URI starts with this prefix. Exceptions thrown during these requests are also serialized into the response format, and responses include a `Vary: Accept` header. The prefix must start with a forward slash.
+
+Both format options accept a single string or a list of strings. A `ResultInterface` object returned from a controller is always serialized, regardless of the request URI.
+
+#### Doctrine integration
+
+If the [Doctrine Bundle](https://symfony.com/bundles/DoctrineBundle/current/index.html) and the `doctrine/orm` package are installed, the bundle automatically registers the following PostgreSQL types and DQL functions with Doctrine:
+
+- `earth` A DBAL type for the `earth` column type, represented in PHP as a list of three numeric strings. Requires the PostgreSQL `cube` and `earthdistance` extensions.
+- `inet` A DBAL type for the `inet` column type, represented in PHP as a string.
+- `EARTH_BOX(column, latitude, longitude, size)` A DQL function that compiles to `column <@ earth_box(ll_to_earth(latitude, longitude), size)`.
+- `EARTH_DISTANCE(column, latitude, longitude)` A DQL function that compiles to `earth_distance(column, ll_to_earth(latitude, longitude))`.
+
 ### Create the domain structure
 
 Next, you'll need to create the directory structure for your first domain. There is no strict definition on what a domain is, other than a set of features that are closely related.

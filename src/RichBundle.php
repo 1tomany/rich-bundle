@@ -2,6 +2,13 @@
 
 namespace OneToMany\RichBundle;
 
+use Doctrine\DBAL\Driver\Middleware as MiddlewareInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware\TimezoneMiddleware;
+use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\EarthType;
+use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\InetType;
+use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthBoxFunction;
+use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthDistanceFunction;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Action\ResultInterface;
@@ -20,10 +27,12 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function in_array;
+use function interface_exists;
 use function is_array;
 use function str_starts_with;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function timezone_identifiers_list;
 
 class RichBundle extends AbstractBundle
 {
@@ -61,6 +70,18 @@ class RichBundle extends AbstractBundle
         $definition
             ->rootNode()
                 ->children()
+                    ->arrayNode('doctrine')
+                        ->addDefaultsIfNotSet()
+                        ->children()
+                            ->stringNode('timezone')
+                                ->defaultNull()
+                                ->validate()
+                                    ->ifTrue(static fn (?string $v): bool => null !== $v && !in_array($v, timezone_identifiers_list(), true))
+                                    ->thenInvalid('The timezone %s is not valid.')
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
                     ->arrayNode('request_listener')
                         ->addDefaultsIfNotSet()
                         ->children()
@@ -91,9 +112,42 @@ class RichBundle extends AbstractBundle
     }
 
     /**
+     * @see Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface
+     */
+    public function prependExtension(
+        ContainerConfigurator $container,
+        ContainerBuilder $builder,
+    ): void {
+        // Doctrine types and functions are only registered when the DoctrineBundle and ORM are installed
+        if (!$builder->hasExtension('doctrine') || !interface_exists(EntityManagerInterface::class)) {
+            return;
+        }
+
+        $builder->prependExtensionConfig('doctrine', [
+            'dbal' => [
+                'types' => [
+                    InetType::NAME => InetType::class,
+                    EarthType::NAME => EarthType::class,
+                ],
+            ],
+            'orm' => [
+                'dql' => [
+                    'numeric_functions' => [
+                        'EARTH_BOX' => EarthBoxFunction::class,
+                        'EARTH_DISTANCE' => EarthDistanceFunction::class,
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    /**
      * @see Symfony\Component\DependencyInjection\Extension\ConfigurableExtensionInterface
      *
      * @param array{
+     *   doctrine: array{
+     *     timezone: ?non-empty-string,
+     *   },
      *   request_listener: array{
      *     accept_formats: non-empty-list<non-empty-lowercase-string>,
      *     content_type_formats: non-empty-list<non-empty-lowercase-string>,
@@ -139,6 +193,16 @@ class RichBundle extends AbstractBundle
                     ->tag('controller.argument_value_resolver')
                     ->arg('$inputParser', service(InputParser::class))
         ;
+
+        // The timezone middleware is only registered when a timezone is configured and the DBAL is installed
+        if (null !== $config['doctrine']['timezone'] && interface_exists(MiddlewareInterface::class)) {
+            $container
+                ->services()
+                    ->set(TimezoneMiddleware::class)
+                        ->tag('doctrine.middleware')
+                        ->arg('$timezone', $config['doctrine']['timezone'])
+            ;
+        }
 
         // Makers are only registered when the MakerBundle is enabled
         $bundles = $builder->hasParameter('kernel.bundles') ? $builder->getParameter('kernel.bundles') : [];

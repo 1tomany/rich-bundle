@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Bridge\Doctrine\DBAL\Middleware;
+namespace OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware;
 
 use Doctrine\DBAL\ConnectionException;
 use Doctrine\DBAL\Driver as DriverInterface;

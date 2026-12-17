@@ -27,12 +27,14 @@ use function trim;
  */
 final class EarthType extends Type
 {
+    public const string NAME = 'earth';
+
     /**
      * @return 'earth'
      */
     public function getName(): string
     {
-        return 'earth';
+        return self::NAME;
     }
 
     /**

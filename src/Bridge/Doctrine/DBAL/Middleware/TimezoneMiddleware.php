@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Bridge\Doctrine\DBAL\Middleware;
+namespace OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware;
 
 use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\Driver\Middleware as MiddlewareInterface;
