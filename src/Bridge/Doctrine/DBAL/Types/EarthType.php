@@ -19,7 +19,7 @@ use function sprintf;
 use function trim;
 
 /**
- * @phpstan-type EarthPoint list{
+ * @phpstan-type Earth list{
  *   0: numeric-string,
  *   1: numeric-string,
  *   2: numeric-string,
@@ -51,7 +51,7 @@ final class EarthType extends Type
     /**
      * @see Doctrine\DBAL\Types\Type
      *
-     * @return ?EarthPoint
+     * @return ?Earth
      */
     #[\Override]
     public function convertToPHPValue(
@@ -62,7 +62,7 @@ final class EarthType extends Type
 
         // Example: (-631765.752065, -5310503.3232811, 3475694.6822414)
         if (1 === preg_match('/^\((\S+)\, (\S+)\, (\S+)\)$/', $value)) {
-            /** @var EarthPoint $earthPoint */
+            /** @var Earth $earthPoint */
             $earthPoint = array_map('trim', explode(',', trim($value, '()')));
         }
 
