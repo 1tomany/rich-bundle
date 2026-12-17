@@ -4,9 +4,13 @@ namespace OneToMany\RichBundle\Bridge\Symfony\Lock\Trait;
 
 use Symfony\Component\Lock\Exception\LockAcquiringException;
 use Symfony\Component\Lock\Lock;
+use Symfony\Component\Lock\LockFactory;
 
 use function sprintf;
 
+/**
+ * @property LockFactory $lockFactory
+ */
 trait LockTrait
 {
     /**

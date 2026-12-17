@@ -35,7 +35,7 @@ readonly class InputValueResolver implements ValueResolverInterface
         }
 
         return [
-            $this->inputParser->parse($request, $type, [], true),
+            $this->inputParser->parse($request, $type, validateInput: true),
         ];
     }
 

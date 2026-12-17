@@ -9,6 +9,7 @@ use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\EarthType;
 use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\InetType;
 use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthBoxFunction;
 use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthDistanceFunction;
+use OneToMany\RichBundle\Bridge\Symfony\Console\Output\ResultRenderer;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Action\ResultInterface;
@@ -22,10 +23,13 @@ use OneToMany\RichBundle\Serializer\HttpErrorNormalizer;
 use OneToMany\RichBundle\ValueResolver\InputValueResolver;
 use Symfony\Bundle\MakerBundle\MakerBundle;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
+use function class_exists;
 use function in_array;
 use function interface_exists;
 use function is_array;
@@ -118,27 +122,27 @@ class RichBundle extends AbstractBundle
         ContainerConfigurator $container,
         ContainerBuilder $builder,
     ): void {
-        // Doctrine types and functions are only registered when the DoctrineBundle and ORM are installed
-        if (!$builder->hasExtension('doctrine') || !interface_exists(EntityManagerInterface::class)) {
-            return;
-        }
-
-        $builder->prependExtensionConfig('doctrine', [
-            'dbal' => [
-                'types' => [
-                    InetType::NAME => InetType::class,
-                    EarthType::NAME => EarthType::class,
-                ],
-            ],
-            'orm' => [
-                'dql' => [
-                    'numeric_functions' => [
-                        'EARTH_BOX' => EarthBoxFunction::class,
-                        'EARTH_DISTANCE' => EarthDistanceFunction::class,
+        // Register DBAL types and DQL functions
+        if ($builder->hasExtension('doctrine')) {
+            if (interface_exists(EntityManagerInterface::class)) {
+                $builder->prependExtensionConfig('doctrine', [
+                    'dbal' => [
+                        'types' => [
+                            InetType::NAME => InetType::class,
+                            EarthType::NAME => EarthType::class,
+                        ],
                     ],
-                ],
-            ],
-        ]);
+                    'orm' => [
+                        'dql' => [
+                            'numeric_functions' => [
+                                'EARTH_BOX' => EarthBoxFunction::class,
+                                'EARTH_DISTANCE' => EarthDistanceFunction::class,
+                            ],
+                        ],
+                    ],
+                ]);
+            }
+        }
     }
 
     /**
@@ -194,20 +198,38 @@ class RichBundle extends AbstractBundle
                     ->arg('$inputParser', service(InputParser::class))
         ;
 
-        // The timezone middleware is only registered when a timezone is configured and the DBAL is installed
-        if (null !== $config['doctrine']['timezone'] && interface_exists(MiddlewareInterface::class)) {
+        // Register the DBAL TimezoneMiddleware
+        if (null !== $config['doctrine']['timezone']) {
+            if (interface_exists(MiddlewareInterface::class)) {
+                $container
+                    ->services()
+                        ->set(TimezoneMiddleware::class)
+                            ->tag('doctrine.middleware')
+                            ->arg('$timezone', $config['doctrine']['timezone'])
+                ;
+            }
+        }
+
+        // Register the console ResultRenderer
+        if (class_exists(Table::class)) {
             $container
                 ->services()
-                    ->set(TimezoneMiddleware::class)
-                        ->tag('doctrine.middleware')
-                        ->arg('$timezone', $config['doctrine']['timezone'])
+                    ->set(ResultRenderer::class)
+                        ->arg('$normalizer', service('serializer'))
             ;
         }
 
-        // Makers are only registered when the MakerBundle is enabled
-        $bundles = $builder->hasParameter('kernel.bundles') ? $builder->getParameter('kernel.bundles') : [];
+        try {
+            // Makers are registered when the MakerBundle is enabled
+            $bundles = $builder->getParameter('kernel.bundles');
+        } catch (ParameterNotFoundException) {
+        }
 
-        if (is_array($bundles) && in_array(MakerBundle::class, $bundles, true)) {
+        if (
+            isset($bundles)
+            && is_array($bundles)
+            && in_array(MakerBundle::class, $bundles, true)
+        ) {
             $container
                 ->services()
                     ->set(MakeRichDomain::class)

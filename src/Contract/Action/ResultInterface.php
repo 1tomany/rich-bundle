@@ -47,6 +47,9 @@ interface ResultInterface
      */
     public function withGroups(array $groups): static;
 
+    /**
+     * @param non-empty-string $header
+     */
     public function addHeader(string $header, string $value): static;
 
     /**

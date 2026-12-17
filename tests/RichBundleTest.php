@@ -7,6 +7,7 @@ use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\EarthType;
 use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\InetType;
 use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthBoxFunction;
 use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthDistanceFunction;
+use OneToMany\RichBundle\Bridge\Symfony\Console\Output\ResultRenderer;
 use OneToMany\RichBundle\Maker\MakeRichDomain;
 use OneToMany\RichBundle\RichBundle;
 use PHPUnit\Framework\Attributes\Group;
@@ -47,6 +48,19 @@ final class RichBundleTest extends TestCase
         $this->assertFalse($this->loadExtension([])->hasDefinition(MakeRichDomain::class));
     }
 
+    public function testLoadingExtensionRegistersResultRendererWhenConsoleIsInstalled(): void
+    {
+        $container = $this->loadExtension([]);
+        $this->assertTrue($container->hasDefinition(ResultRenderer::class));
+
+        $normalizer = $container
+            ->getDefinition(ResultRenderer::class)
+            ->getArgument('$normalizer');
+
+        $this->assertInstanceOf(Reference::class, $normalizer);
+        $this->assertEquals('serializer', $normalizer);
+    }
+
     public function testLoadingExtensionRegistersTimezoneMiddlewareWhenTimezoneIsConfigured(): void
     {
         $container = $this->loadExtension([], [
@@ -65,9 +79,7 @@ final class RichBundleTest extends TestCase
 
     public function testLoadingExtensionDoesNotRegisterTimezoneMiddlewareWhenTimezoneIsNotConfigured(): void
     {
-        $container = $this->loadExtension([]);
-
-        $this->assertFalse($container->hasDefinition(TimezoneMiddleware::class));
+        $this->assertFalse($this->loadExtension([])->hasDefinition(TimezoneMiddleware::class));
     }
 
     public function testLoadingExtensionRequiresValidTimezone(): void

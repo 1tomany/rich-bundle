@@ -124,7 +124,7 @@ In an application, the README is at `vendor/1tomany/rich-bundle/README.md`, rela
 
 - An invokable `#[AsCommand] final readonly class` whose `__invoke()` uses `#[Argument]`/`#[Option]` parameters.
 - Construct the Input from the arguments, then call `InputParserInterface::validate($input)`. Catch `ValidationFailedException` and print `new ConsoleError($e->getViolations())->getMessage()`.
-- Call the handler with `$input->toCommand()` and render the result with `OneToMany\RichBundle\Bridge\Symfony\Console\Output\ResultRenderer`. The bundle does not register `ResultRenderer` as a service, so construct it from an injected `NormalizerInterface`. It normalizes with the `read` and `read:console` groups unless you pass others.
+- Call the handler with `$input->toCommand()` and render the result with `OneToMany\RichBundle\Bridge\Symfony\Console\Output\ResultRenderer`. The bundle registers `ResultRenderer` as a service when the Symfony Console component is installed, so inject it into the command. It normalizes with the `read` and `read:console` groups unless you pass others.
 
 ### Events (`Action/Event/{Domain}{PastTenseVerb}.php`)
 
