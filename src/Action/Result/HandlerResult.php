@@ -15,16 +15,24 @@ use function array_key_exists;
  */
 class HandlerResult implements ResultInterface
 {
-    /** @var int<100, 599> */
+    /**
+     * @var int<100, 599>
+     */
     private int $status = Response::HTTP_OK;
 
-    /** @var array<string, mixed> */
+    /**
+     * @var array<string, mixed>
+     */
     private array $context = [];
 
-    /** @var list<non-empty-string> */
+    /**
+     * @var list<non-empty-string>
+     */
     private array $groups = [];
 
-    /** @var array<string, string> */
+    /**
+     * @var array<string, string>
+     */
     private array $headers = [];
 
     /**
@@ -146,6 +154,19 @@ class HandlerResult implements ResultInterface
     public function withGroups(array $groups): static
     {
         $this->groups = $groups;
+
+        return $this;
+    }
+
+    /**
+     * @see OneToMany\RichBundle\Contract\Action\ResultInterface
+     */
+    #[\Override]
+    public function addHeader(
+        string $header,
+        string $value,
+    ): static {
+        $this->headers[$header] = $value;
 
         return $this;
     }

@@ -22,6 +22,9 @@ $config = new Config()
     ->setCacheFile('var/php-cs-fixer/files.cache')
     ->setRules([
         '@Symfony' => true,
+        'class_definition' => [
+            'inline_constructor_arguments' => false,
+        ],
         'global_namespace_import' => [
             'import_classes' => false,
             'import_constants' => true,

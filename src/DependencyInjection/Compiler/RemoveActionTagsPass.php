@@ -17,9 +17,7 @@ class RemoveActionTagsPass implements CompilerPassInterface
     #[\Override]
     public function process(ContainerBuilder $container): void
     {
-        $serviceIds = $container->findTaggedServiceIds(...[
-            'name' => self::ACTION_CLASS_TAG,
-        ]);
+        $serviceIds = $container->findTaggedServiceIds(self::ACTION_CLASS_TAG);
 
         foreach (array_keys($serviceIds) as $id) {
             $container->removeDefinition($id);

@@ -2,6 +2,14 @@
 
 namespace OneToMany\RichBundle;
 
+use Doctrine\DBAL\Driver\Middleware as MiddlewareInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware\TimezoneMiddleware;
+use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\EarthType;
+use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Types\InetType;
+use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthBoxFunction;
+use OneToMany\RichBundle\Bridge\Doctrine\ORM\Query\AST\Functions\EarthDistanceFunction;
+use OneToMany\RichBundle\Bridge\Symfony\Console\Output\ResultRenderer;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use OneToMany\RichBundle\Contract\Action\ResultInterface;
@@ -15,15 +23,20 @@ use OneToMany\RichBundle\Serializer\HttpErrorNormalizer;
 use OneToMany\RichBundle\ValueResolver\InputValueResolver;
 use Symfony\Bundle\MakerBundle\MakerBundle;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
+use function class_exists;
 use function in_array;
+use function interface_exists;
 use function is_array;
 use function str_starts_with;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function timezone_identifiers_list;
 
 class RichBundle extends AbstractBundle
 {
@@ -61,6 +74,18 @@ class RichBundle extends AbstractBundle
         $definition
             ->rootNode()
                 ->children()
+                    ->arrayNode('doctrine')
+                        ->addDefaultsIfNotSet()
+                        ->children()
+                            ->stringNode('timezone')
+                                ->defaultNull()
+                                ->validate()
+                                    ->ifTrue(static fn (?string $v): bool => null !== $v && !in_array($v, timezone_identifiers_list(), true))
+                                    ->thenInvalid('The timezone %s is not valid.')
+                                ->end()
+                            ->end()
+                        ->end()
+                    ->end()
                     ->arrayNode('request_listener')
                         ->addDefaultsIfNotSet()
                         ->children()
@@ -91,9 +116,42 @@ class RichBundle extends AbstractBundle
     }
 
     /**
+     * @see Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface
+     */
+    public function prependExtension(
+        ContainerConfigurator $container,
+        ContainerBuilder $builder,
+    ): void {
+        // Register DBAL types and DQL functions
+        if ($builder->hasExtension('doctrine')) {
+            if (interface_exists(EntityManagerInterface::class)) {
+                $builder->prependExtensionConfig('doctrine', [
+                    'dbal' => [
+                        'types' => [
+                            InetType::NAME => InetType::class,
+                            EarthType::NAME => EarthType::class,
+                        ],
+                    ],
+                    'orm' => [
+                        'dql' => [
+                            'numeric_functions' => [
+                                'EARTH_BOX' => EarthBoxFunction::class,
+                                'EARTH_DISTANCE' => EarthDistanceFunction::class,
+                            ],
+                        ],
+                    ],
+                ]);
+            }
+        }
+    }
+
+    /**
      * @see Symfony\Component\DependencyInjection\Extension\ConfigurableExtensionInterface
      *
      * @param array{
+     *   doctrine: array{
+     *     timezone: ?non-empty-string,
+     *   },
      *   request_listener: array{
      *     accept_formats: non-empty-list<non-empty-lowercase-string>,
      *     content_type_formats: non-empty-list<non-empty-lowercase-string>,
@@ -110,7 +168,7 @@ class RichBundle extends AbstractBundle
             ->services()
                 // Input Parsers
                 ->set(InputParser::class)
-                    ->arg('$containerBag', service('parameter_bag'))
+                    ->arg('$parameterBag', service('parameter_bag'))
                     ->arg('$serializer', service('serializer'))
                     ->arg('$validator', service('validator'))
                     ->arg('$tokenStorage', service('security.token_storage')->nullOnInvalid())
@@ -140,10 +198,38 @@ class RichBundle extends AbstractBundle
                     ->arg('$inputParser', service(InputParser::class))
         ;
 
-        // Makers are only registered when the MakerBundle is enabled
-        $bundles = $builder->hasParameter('kernel.bundles') ? $builder->getParameter('kernel.bundles') : [];
+        // Register the DBAL TimezoneMiddleware
+        if (null !== $config['doctrine']['timezone']) {
+            if (interface_exists(MiddlewareInterface::class)) {
+                $container
+                    ->services()
+                        ->set(TimezoneMiddleware::class)
+                            ->tag('doctrine.middleware')
+                            ->arg('$timezone', $config['doctrine']['timezone'])
+                ;
+            }
+        }
 
-        if (is_array($bundles) && in_array(MakerBundle::class, $bundles, true)) {
+        // Register the console ResultRenderer
+        if (class_exists(Table::class)) {
+            $container
+                ->services()
+                    ->set(ResultRenderer::class)
+                        ->arg('$normalizer', service('serializer'))
+            ;
+        }
+
+        try {
+            // Makers are registered when the MakerBundle is enabled
+            $bundles = $builder->getParameter('kernel.bundles');
+        } catch (ParameterNotFoundException) {
+        }
+
+        if (
+            isset($bundles)
+            && is_array($bundles)
+            && in_array(MakerBundle::class, $bundles, true)
+        ) {
             $container
                 ->services()
                     ->set(MakeRichDomain::class)

@@ -26,7 +26,7 @@ class HttpError implements HttpErrorInterface
     public protected(set) ?self $previous = null;
 
     /**
-     * @var int<100,599>
+     * @var int<100, 599>
      */
     public protected(set) int $status = 500;
 
@@ -50,8 +50,19 @@ class HttpError implements HttpErrorInterface
      */
     public protected(set) array $violations = [];
 
+    /**
+     * @var non-empty-string
+     */
     public const string MESSAGE_ACCESS_DENIED = 'Access to this resource is denied.';
+
+    /**
+     * @var non-empty-string
+     */
     public const string MESSAGE_VALIDATION_FAILED = 'The data provided is not valid.';
+
+    /**
+     * @var non-empty-string
+     */
     public const string MESSAGE_UNEXPECTED_ERROR = 'An unexpected error occurred.';
 
     public function __construct(

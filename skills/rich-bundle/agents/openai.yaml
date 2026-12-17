@@ -1,0 +1,3 @@
+interface:
+  display_name: "RICH Bundle"
+  short_description: "Build RICH domains with Input, Command, and Handler classes in Symfony applications"

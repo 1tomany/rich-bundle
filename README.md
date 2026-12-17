@@ -52,6 +52,36 @@ The bundle integrates with the [Symfony Maker Bundle](https://symfony.com/bundle
 composer require --dev symfony/maker-bundle
 ```
 
+### Configure the bundle
+
+The bundle works without any configuration. To change the defaults below, create a file named `config/packages/onetomany_rich.yaml`:
+
+```yaml
+onetomany_rich:
+    doctrine:
+        timezone: null
+    request_listener:
+        accept_formats: ["json", "xml"]
+        content_type_formats: ["form", "json"]
+        serialized_uri_prefix: "/api"
+```
+
+- `doctrine.timezone` When set to a valid timezone identifier, like `America/Chicago`, a Doctrine DBAL middleware sets the timezone of each new database connection by running `SET timezone = 'America/Chicago'`. This statement is specific to PostgreSQL, so the middleware is disabled by default. An invalid timezone throws an exception when the configuration is loaded.
+- `request_listener.accept_formats` The formats the server can respond with. A request whose `Accept` header prefers a different format is rejected with a `406 Not Acceptable` response. The first format is used when the client does not prefer any of them.
+- `request_listener.content_type_formats` The formats the server can decode. A request whose `Content-Type` header is a different format is rejected with a `415 Unsupported Media Type` response.
+- `request_listener.serialized_uri_prefix` The `Accept` and `Content-Type` headers are only checked for requests whose URI starts with this prefix. Exceptions thrown during these requests are also serialized into the response format, and responses include a `Vary: Accept` header. The prefix must start with a forward slash.
+
+Both format options accept a single string or a list of strings. A `ResultInterface` object returned from a controller is always serialized, regardless of the request URI.
+
+#### Doctrine integration
+
+If the [Doctrine Bundle](https://symfony.com/bundles/DoctrineBundle/current/index.html) and the `doctrine/orm` package are installed, the bundle automatically registers the following PostgreSQL types and DQL functions with Doctrine:
+
+- `earth` A DBAL type for the `earth` column type, represented in PHP as a list of three numeric strings. Requires the PostgreSQL `cube` and `earthdistance` extensions.
+- `inet` A DBAL type for the `inet` column type, represented in PHP as a string.
+- `EARTH_BOX(column, latitude, longitude, size)` A DQL function that compiles to `column <@ earth_box(ll_to_earth(latitude, longitude), size)`.
+- `EARTH_DISTANCE(column, latitude, longitude)` A DQL function that compiles to `earth_distance(column, ll_to_earth(latitude, longitude))`.
+
 ### Create the domain structure
 
 Next, you'll need to create the directory structure for your first domain. There is no strict definition on what a domain is, other than a set of features that are closely related.
@@ -113,7 +143,7 @@ We'll get into the purpose of each of these soon. The command has the following 
     - `Action\Input\ReadAccountInput`
     - `Framework\Command\ReadAccountCommand`
 
-Existing files are never overwritten, so you can run the command multiple times to generate any missing classes. The generated handlers and console command throw an `Exception\RuntimeException` until you implement them.
+Existing files are never overwritten, so you can run the command multiple times to generate any missing classes. The generated handlers throw an `Exception\RuntimeException` and the generated console command prints a warning until you implement them.
 
 Moving forward, lets assume we're working on a domain named `Account` for a Doctrine entity also named `Account` which uses a repository (shockingly) named `AccountRepository`.
 
@@ -209,7 +239,7 @@ use OneToMany\RichBundle\Contract\Action\CommandInterface;
 final readonly class CreateAccountCommand implements CommandInterface
 {
     public function __construct(
-        public ?int $userId,
+        public ?int $authorId,
         public string $name,
         public string $company,
         public string $email,
@@ -234,12 +264,11 @@ namespace App\Domain\Account\Action\Input;
 
 use App\Entity\User;
 use App\Domain\Account\Action\Command\CreateAccountCommand;
-use OneToMany\RichBundle\Attribute\SourceIpAddress;
-use OneToMany\RichBundle\Attribute\SourceRequest;
-use OneToMany\RichBundle\Attribute\SourceUser;
+use OneToMany\RichBundle\Attribute\MapCurrentUser;
+use OneToMany\RichBundle\Attribute\MapRequestClientIp;
+use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -248,50 +277,48 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class CreateAccountInput implements InputInterface
 {
     public function __construct(
-        #[SourceUser]
-        #[Assert\Email]
-        #[Assert\Length(max: 128)]
-        public ?UserInterface $user,
+        #[MapCurrentUser]
+        public ?User $author,
 
-        #[SourceRequest]
+        #[MapRequestPayload]
         #[Assert\NotBlank]
         #[Assert\Length(min: 4, max: 128)]
         public ?string $name,
 
-        #[SourceRequest]
+        #[MapRequestPayload]
         #[Assert\Length(min: 4, max: 48)]
         public ?string $company,
 
-        #[SourceRequest]
+        #[MapRequestPayload]
         #[Assert\NotBlank]
         #[Assert\Email]
         #[Assert\Length(max: 128)]
         public ?string $email,
 
-        #[SourceRequest(nullify: true)]
+        #[MapRequestPayload(nullify: true)]
         #[Assert\Length(max: 1024)]
         public ?string $notes,
 
-        #[SourceRequest(nullify: true)]
+        #[MapRequestPayload(nullify: true)]
         #[Assert\Range(
             min: '1900-01-01',
             max: 'today',
         )]
         public ?\DateTimeImmutable $founded = null,
 
-        #[SourceIpAddress(nullify: true)]
-        #[Assert\Ip(version: 'all')]
+        #[MapRequestClientIp(nullify: true)]
+        #[Assert\Ip(version: Assert\Ip::ALL)]
         public ?string $ipAddress = null,
     ) {
     }
 
     /**
-     * @see OneToMany\RichBundle\Contract\Action\CommandInterface
+     * @see OneToMany\RichBundle\Contract\Action\InputInterface
      */
     #[\Override]
     public function toCommand(): CommandInterface
     {
-        return new CreateAccountCommand($this->user?->getId(), (string) $this->name, (string) $this->company, (string) $this->email, $this->notes, $this->founded, $this->ipAddress);
+        return new CreateAccountCommand($this->author?->getId(), (string) $this->name, (string) $this->company, (string) $this->email, $this->notes, $this->founded, $this->ipAddress);
     }
 }
 ```
@@ -302,40 +329,70 @@ Classes that implement the `OneToMany\RichBundle\Contract\Action\InputInterface`
 
 #### Property sources
 
-You'll also notice some new attributes: `#[SourceUser]`, `#[SourceRequest]`, and `#[SourceIpAddress]`. These allow you to indicate where in the request the data should come from. The `#[MapRequestPayload]` attribute that was announced in Symfony 6.3 is powerful, but limiting in that it assumes everything comes from the request content. There are 15 attributes provided by this bundle that allow you to specify the source of the data from the request.
+You'll also notice some new attributes: `#[MapCurrentUser]`, `#[MapRequestPayload]`, and `#[MapRequestClientIp]`. These allow you to indicate where the data should come from. Symfony's own `#[MapRequestPayload]` attribute introduced in Symfony 6.3 is powerful, but limiting in that it assumes everything comes from the request content. This bundle provides its own set of attributes in the `OneToMany\RichBundle\Attribute` namespace that allow you to specify the source of each property. Attributes prefixed with `MapRequest` map data from the Symfony `Request` object.
 
-All source attributes extend from a common base attribute named `PropertySource` which has a constructor with the following arguments:
+All source attributes extend from a common base attribute named `AbstractMappedProperty`, which has a constructor with the following arguments:
 
-- `string|null $name = null` The name of the _key_ to find in the request data. The `InputParser` uses the property name if this argument is left `null`.
-- `bool $trim = true` If string values should be trimmed: `'Vic '` would become `'Vic'`.
-- `bool $nullify = false` If empty string values should be nullified: `''` would become `null`. Combining this with `trim` being `true` would convert `'   '` to `null`.
-- `callback|null $callback = null` A callback to apply to the value before it is injected. Any valid arguments to `call_user_func()` are allowed here.
+| Argument   | Type        | Default | Description                                                                                                      |
+| ---------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `name`     | `?string`   | `null`  | The name of the _key_ to find in the request data. The `InputParser` uses the property name when this is `null`. |
+| `trim`     | `bool`      | `true`  | Trims string values: `'Vic '` becomes `'Vic'`.                                                                   |
+| `nullify`  | `bool`      | `false` | Converts empty strings to `null`: `''` becomes `null`. Combined with `trim`, `'   '` also becomes `null`.        |
+| `callback` | `?callable` | `null`  | A callback applied to the value before it is injected. Any valid arguments to `call_user_func()` are allowed.    |
 
-The `Request` class below refers to the `Symfony\Component\HttpFoundation\Request` class.
+The `#[MapRequestAttribute]`, `#[MapRequestCookie]`, `#[MapRequestHeader]`, `#[MapRequestPayload]`, `#[MapRequestQuery]`, and `#[MapRequestServer]` attributes extend the `AbstractMappedRequestProperty` attribute, which adds a fifth argument:
 
-- `#[SourceAttributesBag]` Returns the request [`attributes`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceContainer('app.config_setting')]` Fetches a parameter named `app.config_setting` from the container. While the `name` argument is not strictly required, unless the container property is named identically to the class property, you'll need to provide it.
-- `#[SourceContent]` Fetches the raw request content.
-- `#[SourceCookie('_fbc')]` Fetches a cookie named `_fbc`.
-- `#[SourceCookieBag]` Fetches a cookie named `_fbc`. Returns the request [`cookies`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceFile('avatar')]` Fetches a file named `avatar`. The property should be type hinted with the `Symfony\Component\HttpFoundation\File\UploadedFile` class. The `trim` and `nullify` arguments are ignored.
-- `#[SourceHeader('Content-Type')]` Fetches the `Content-Type` header. The name is not case-sensitive, and underscores and dashes can be swapped: `CONTENT_TYPE` would result in the same value.
-- `#[SourceHeadersBag]` Returns the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceIpAddress]` Returns the value from `Request::getClientIp()`. The `name` argument is ignored.
-- `#[SourceQuery('id')]` Fetches a value named `id` from the query string.
-- `#[SourceQueryBag]` Returns the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceRequest('user')]` Fetches a value named `user` from the request content. This bundle uses HTTP content negotiation via the `Content-Type` header to attempt to determine the type of content submitted. A standard Symfony installation allows you to use `form`, `json`, and `xml` formats by default.
-- `#[SourceRequestBag]` Returns the request [`request`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceRequestUri]` Returns the value from `Request::getUri()`. The `name` argument is ignored.
-- `#[SourceRoute('productId')]` Fetches a route parameter named `productId`.
-- `#[SourceServer('REQUEST_URI')]` Fetches a value named `REQUEST_URI` from the server parameters. Unlike the `#[SourceHeader]` attribute, this attribute **is** case sensitive and underscores and hyphens are not interchangeable.
-- `#[SourceQueryBag]` Returns the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) as an array. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[SourceUser]` Fetches the authenticated user and returns `null` or an instance of the `Symfony\Component\Security\Core\User\UserInterface` interface. The `name`, `trim`, and `nullify` arguments are ignored.
-- `#[PropertyIgnored]` This property should be ignored.
+| Argument | Type   | Default | Description                                                                                                                                                                                                                               |
+| -------- | ------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `all`    | `bool` | `false` | Maps the entire request bag to the property as an array, and ignores the `name` argument. The property **must** be type hinted as `array` or `?array`, otherwise a `OneToMany\RichBundle\Exception\RuntimeException` exception is thrown. |
 
-If a property is not explicitly ignored or sourced, the value resolver will assume it uses the `#[SourceRequest]` attribute.
+The following attributes are available. `Request` refers to the `Symfony\Component\HttpFoundation\Request` class.
 
-Several source attributes are also repeatable. This allows you to support multiple versions of an API without having to change the underlying input object. For example, the first version if your API might use a key named `email` but the second version of your API changed that to `username`. The attributes `#[SourceAttributesBag]`, `#[SourceHeadersBag]`, `#[SourceIpAddress]`, `#[SourceQueryBag]`, `#[SourceRequestBag]`, `#[SourceServerBag]`, and `#[SourceUser]` are not repeatable.
+| Attribute                                        | Source                                                                                                       | Repeatable | Supports `all` | Notes                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ---------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#[MapContainerParameter('app.config_setting')]` | The container parameter named `app.config_setting`                                                           | Yes        | No             | Provide the `name` argument unless the container parameter is named identically to the class property.                                                                                                                                                            |
+| `#[MapCurrentUser]`                              | The authenticated user, either `null` or an instance of `Symfony\Component\Security\Core\User\UserInterface` | No         | No             | The `name`, `trim`, and `nullify` arguments are ignored. Requires the Symfony Security Bundle.                                                                                                                                                                    |
+| `#[MapNothing]`                                  | Nothing                                                                                                      | No         | No             | The property is never mapped, so it must have a default value.                                                                                                                                                                                                    |
+| `#[MapRequestAttribute('_route')]`               | The request attribute named `_route`                                                                         | Yes        | Yes            | `all: true` maps the request [`attributes`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).                                                                                                                              |
+| `#[MapRequestClientIp]`                          | `Request::getClientIp()`                                                                                     | No         | No             | The `name` argument is ignored.                                                                                                                                                                                                                                   |
+| `#[MapRequestContent]`                           | The raw request content                                                                                      | No         | No             |                                                                                                                                                                                                                                                                   |
+| `#[MapRequestCookie('_fbc')]`                    | The cookie named `_fbc`                                                                                      | Yes        | Yes            | `all: true` maps the request [`cookies`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).                                                                                                                                 |
+| `#[MapRequestFile('avatar')]`                    | The uploaded file named `avatar`                                                                             | Yes        | No             | Type hint the property with `Symfony\Component\HttpFoundation\File\UploadedFile`. The `trim` and `nullify` arguments are ignored.                                                                                                                                 |
+| `#[MapRequestHeader('Content-Type')]`            | The `Content-Type` header                                                                                    | Yes        | Yes            | The name is not case-sensitive, and underscores and dashes are interchangeable: `CONTENT_TYPE` returns the same value. `all: true` maps the request [`headers`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).          |
+| `#[MapRequestPayload('user')]`                   | The value named `user` in the request content                                                                | Yes        | Yes            | The content is decoded based on the `Content-Type` header. A standard Symfony installation supports the `form`, `json`, and `xml` formats. `all: true` maps the entire decoded request content.                                                                   |
+| `#[MapRequestQuery('id')]`                       | The query string value named `id`                                                                            | Yes        | Yes            | `all: true` maps the request [`query`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data).                                                                                                                                   |
+| `#[MapRequestServer('REQUEST_URI')]`             | The server parameter named `REQUEST_URI`                                                                     | Yes        | Yes            | The name is converted to uppercase, but unlike `#[MapRequestHeader]`, underscores and dashes are not interchangeable. `all: true` maps the request [`server`](https://symfony.com/doc/current/components/http_foundation.html#accessing-request-data) parameters. |
+| `#[MapRequestUri]`                               | `Request::getUri()`                                                                                          | No         | No             | The `name` argument is ignored.                                                                                                                                                                                                                                   |
+| `#[MapRouteParameter('productId')]`              | The route parameter named `productId`                                                                        | Yes        | No             |                                                                                                                                                                                                                                                                   |
+
+For example:
+
+```php
+<?php
+
+public function __construct(
+    // Maps the "age" key from the request content
+    #[MapRequestPayload]
+    public int $age,
+
+    // Maps the entire decoded request content
+    #[MapRequestPayload(all: true)]
+    public array $data,
+
+    // Maps the cookie named "_user_id"
+    #[MapRequestCookie(name: '_user_id')]
+    public ?string $uid = null,
+
+    // Maps all cookies
+    #[MapRequestCookie(all: true)]
+    public array $cookies = [],
+) {
+}
+```
+
+If a property has neither a `#[MapNothing]` attribute nor a mapping attribute, the value resolver will assume it uses the `#[MapRequestPayload]` attribute.
+
+Several source attributes are also repeatable. This allows you to support multiple versions of an API without having to change the underlying input object. For example, the first version if your API might use a key named `email` but the second version of your API changed that to `username`. The attributes `#[MapCurrentUser]`, `#[MapRequestClientIp]`, `#[MapRequestContent]`, and `#[MapRequestUri]` are not repeatable.
 
 In the example below, the `$username` property could be mapped from either of the following URLs:
 
@@ -348,7 +405,7 @@ In the example below, the `$username` property could be mapped from either of th
 namespace App\Domain\Account\Action\Input;
 
 use App\Domain\Account\Action\Command\ReadAccountCommand;
-use OneToMany\RichBundle\Attribute\SourceRequest;
+use OneToMany\RichBundle\Attribute\MapRequestQuery;
 use OneToMany\RichBundle\Contract\Action\CommandInterface;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -359,8 +416,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class ReadAccountInput implements InputInterface
 {
     public function __construct(
-        #[SourceQuery('email')]
-        #[SourceQuery('username')]
+        #[MapRequestQuery('email')]
+        #[MapRequestQuery('username')]
         #[Assert\Email]
         #[Assert\NotBlank]
         #[Assert\Length(max: 128)]
@@ -369,8 +426,9 @@ final readonly class ReadAccountInput implements InputInterface
     }
 
     /**
-     * @see OneToMany\RichBundle\Contract\Action\CommandInterface
+     * @see OneToMany\RichBundle\Contract\Action\InputInterface
      */
+    #[\Override]
     public function toCommand(): CommandInterface
     {
         return new ReadAccountCommand($this->username);
@@ -382,13 +440,13 @@ The value resolver will attempt to extract a value from all configured sources u
 
 For instance, given the query string `email=&username=vic@1tomany.com`, the resolver would map an empty string to the `$username` property because the key `email` is present and comes before the `username` key.
 
-You can also combine chained sources. For example, you can have both a `#[SourceRequest]` and `#[SourceContainer]` attribute on a property: if the value wasn't found in the request content, then it would be retrieved from the container parameters.
+You can also combine chained sources. For example, you can have both a `#[MapRequestPayload]` and `#[MapContainerParameter]` attribute on a property: if the value wasn't found in the request content, then it would be retrieved from the container parameters.
 
 #### Additional property source arguments
 
-Each source attribute has `trim` and `nullify` arguments as well. By default, `trim` is `true` and `nullify` is `false`. When `trim` is `true`, the resolver will convert any scalar value to a string and run the `trim()` function in it. The value will then be coerced back to the type specified by the property of the input class during denormalization.
+Each source attribute has `trim` and `nullify` arguments as well. By default, `trim` is `true` and `nullify` is `false`. When `trim` is `true`, the resolver will run the `trim()` function on any string value. The value will then be coerced to the type specified by the property of the input class during denormalization.
 
-When `nullify` is `true`, the resolver will convert any scalar value to `null` if the value is exactly an empty string. The underlying property must also allow null values, otherwise an `OneToMany\RichBundle\ValueResolver\Exception\PropertyIsNotNullableException` exception is thrown.
+When `nullify` is `true`, the resolver will convert a string value to `null` if the value is exactly an empty string. The underlying property must also allow null values, otherwise a `OneToMany\RichBundle\Exception\HttpException` exception with a `400` status code is thrown.
 
 Take the following input class as an example:
 
@@ -397,37 +455,37 @@ Take the following input class as an example:
 
 namespace App\Domain\Account\Action\Input;
 
-use OneToMany\RichBundle\Attribute\SourceRequest;
+use OneToMany\RichBundle\Attribute\MapRequestPayload;
 use OneToMany\RichBundle\Contract\Action\InputInterface;
 
 final readonly class UpdateAccountInput implements InputInterface
 {
     public function __construct(
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: true,
         )]
         public string $name,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: true,
         )]
         public ?string $email,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: false,
             nullify: false,
         )]
         public string $notes,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: false,
         )]
         public int $pin,
 
-        #[SourceRequest(
+        #[MapRequestPayload(
             trim: true,
             nullify: true,
         )]
@@ -467,7 +525,7 @@ Once the data from the request has been extracted, it is denormalized and used t
 
 The final step when resolving the input class is validating it. Each class goes through two rounds of validation. The first uses an internal validation constraint named `OneToMany\RichBundle\Validator\UninitializedProperties`. This constraint ensures that there are no uninitialized properties in the input object.
 
-A property is uninitialized if it was explicitly ignored or not mapped and does not have a default value.
+A property is uninitialized if it uses the `#[MapNothing]` attribute or was not mapped, and does not have a default value.
 
 If all properties are initialized, the resolver then validates the hydrated input object.
 
@@ -488,8 +546,7 @@ namespace App\Domain\Account\Action\Handler;
 
 use App\Entity\Account;
 use App\Domain\Account\Action\Command\CreateAccountCommand;
-use App\Domain\Account\Action\Input\CreateCustomerInput;
-use App\Domain\Account\Action\Handler\Exception\UserNotFoundForCreatingAccountException;
+use App\Domain\Account\Action\Handler\Exception\CreatingAccountFailedUserNotFoundException;
 use App\Domain\User\Contract\Repository\UserRepositoryInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use OneToMany\RichBundle\Action\Result\HandlerResult;
@@ -515,23 +572,23 @@ final readonly class CreateAccountHandler implements HandlerInterface
     public function handle(CommandInterface $command): ResultInterface
     {
         // Create the Account entity
-        $account = Account::create(...[
-            'name' => $command->name,
-            'company' => $command->company,
-            'email' => $command->email,
-            'notes' => $command->notes,
-            'founded' => $command->founded,
-            'ipAddress' => $command->ipAddress,
-        ]);
+        $account = Account::create(
+            $command->name,
+            $command->company,
+            $command->email,
+            $command->notes,
+            $command->founded,
+            $command->ipAddress,
+        );
 
         // Attempt to find author
-        if (null !== $command->author) {
+        if (null !== $command->authorId) {
             $author = $this->userRepository->findOneById(...[
-                'userId' => $command->userId,
+                'userId' => $command->authorId,
             ]);
 
             if (null === $author) {
-                throw new UserNotFoundForCreatingAccountException($command->author);
+                throw new CreatingAccountFailedUserNotFoundException($account, $command->authorId);
             }
 
             $account->setAuthor($author);
@@ -565,7 +622,7 @@ In each of these scenarios, the handler is unaware of the HTTP context, so it ca
 
 #### Handler exceptions
 
-A very specifically named exception `App\Domain\Account\Action\Handler\Exception\UserNotFoundForCreatingAccountException` is thrown when the author user can't be found. I prefer to create a new exception class for each exception state. From just the name of the class, any developer can quickly tell what caused it to be thrown. A unique class for each exception also lets you standardize the error message and exception code.
+A very specifically named exception `App\Domain\Account\Action\Handler\Exception\CreatingAccountFailedUserNotFoundException` is thrown when the author user can't be found. I prefer to create a new exception class for each exception state. From just the name of the class, any developer can quickly tell what caused it to be thrown. A unique class for each exception also lets you standardize the error message and exception code.
 
 ```php
 <?php
@@ -573,18 +630,20 @@ A very specifically named exception `App\Domain\Account\Action\Handler\Exception
 namespace App\Domain\Account\Action\Handler\Exception;
 
 use App\Domain\Account\Exception\DomainException;
+use App\Entity\Account;
 use OneToMany\RichBundle\Attribute\HasUserMessage;
 
 use function sprintf;
 
 #[HasUserMessage]
-final class UserNotFoundForCreatingAccountException extends DomainException
+final class CreatingAccountFailedUserNotFoundException extends DomainException
 {
     public function __construct(
-        ?string $username,
+        Account $account,
+        int $userId,
         ?\Throwable $previous = null,
     ) {
-        parent::__construct(sprintf('The account could not be created because the user "%s" could not be found.', $username), 404, $previous);
+        parent::__construct(sprintf('Creating the account "%s" failed because user #%d could not be found.', $account->getName(), $userId), 404, $previous);
     }
 }
 ```
@@ -611,6 +670,7 @@ use App\Domain\Account\Action\Handler\CreateAccountHandler;
 use App\Domain\Account\Action\Input\CreateAccountInput;
 use OneToMany\RichBundle\Contract\Action\ResultInterface;
 use Symfony\Component\HttpKernel\Attribute\AsController;
+use Symfony\Component\Routing\Attribute\Route;
 
 #[AsController]
 final readonly class CreateAccountController
@@ -623,8 +683,10 @@ final readonly class CreateAccountController
     /**
      * @return ResultInterface<Account>
      */
-    public function __invoke(CreateAccountInput $createAccountInput): ResultInterface
-    {
+    #[Route('/api/accounts', methods: ['POST'])]
+    public function __invoke(
+        CreateAccountInput $createAccountInput,
+    ): ResultInterface {
         $result = $this->createAccountHandler->handle(...[
             'command' => $createAccountInput->toCommand(),
         ]);
@@ -643,6 +705,7 @@ curl --location 'https://localhost:8000/api/accounts' \
   --data-raw '{
     "name": "Modesto Herman",
     "company": "Flurp Plumbing, LLC",
+    "email": "modesto@flurpplumbing.com",
     "notes": "Plumbing company based out of Dallas, TX",
     "founded": "2002-08-25"
   }'
@@ -650,10 +713,16 @@ curl --location 'https://localhost:8000/api/accounts' \
 
 ## `SKILL.md` file
 
-You can find the `SKILL.md` file for this bundle in our `agent-skills` repository: [https://github.com/1tomany/agent-skills/tree/master/rich-bundle](https://github.com/1tomany/agent-skills/tree/master/rich-bundle).
+This bundle ships an agent skill in [`skills/rich-bundle`](skills/rich-bundle/SKILL.md) that teaches coding agents how to build RICH domains. It is declared as a [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate/skills.html) extension, so applications using Mate install it as `mate-rich-bundle` when they run `vendor/bin/mate discover`:
+
+```shell
+composer require --dev symfony/ai-mate
+vendor/bin/mate init
+vendor/bin/mate discover
+```
 
 ## Conclusion
 
-I've been using this bundle (or rather, the code in this bundle) in production applications for more than two years, and it's provided a delightful developer experience. Each class has a single purpose, I can easily throw a long running handler into a message queue, testing is much simpler, and most importantly, I can change individual components without fear they'll break something unrelated.
+I've been using this bundle (or rather, the code in this bundle) in production applications for more than three years, and it's provided a delightful developer experience. Each class has a single purpose, I can easily throw a long running handler into a message queue, testing is much simpler, and most importantly, I can change individual components without fear they'll break something unrelated.
 
 It's time to make your application RICH!

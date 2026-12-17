@@ -8,27 +8,37 @@
     "require": {
         "php": ">=8.5",
         "psr/log": "^3.0",
-        "symfony/config": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/dependency-injection": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/event-dispatcher": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/form": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/http-foundation": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/http-kernel": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/security-core": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/serializer": "^7.2|^8.0|^8.1|^8.2",
-        "symfony/validator": "^7.2|^8.0|^8.1|^8.2"
+        "symfony/config": "^7.4|^8.2",
+        "symfony/dependency-injection": "^7.4|^8.2",
+        "symfony/event-dispatcher": "^7.4|^8.2",
+        "symfony/form": "^7.4|^8.2",
+        "symfony/http-foundation": "^7.4|^8.2",
+        "symfony/http-kernel": "^7.4|^8.2",
+        "symfony/security-core": "^7.4|^8.2",
+        "symfony/serializer": "^7.4|^8.2",
+        "symfony/validator": "^7.4|^8.2"
     },
     "require-dev": {
+        "doctrine/dbal": "^4.6",
+        "doctrine/orm": "^3.8",
         "fakerphp/faker": "^1.24",
         "friendsofphp/php-cs-fixer": "^3.95",
         "monolog/monolog": "^3.13",
         "phpdocumentor/reflection-docblock": "^5.2|^6.0",
         "phpstan/phpstan": "^2.3",
         "phpunit/phpunit": "^13.4",
-        "symfony/maker-bundle": "^1.68"
+        "symfony/console": "^7.4|^8.2",
+        "symfony/lock": "^7.4|^8.2",
+        "symfony/maker-bundle": "^1.68",
+        "symfony/string": "^7.4|^8.2"
     },
     "suggest": {
         "1tomany/data-uri": "Provides a decoder to convert data into a self-destroying file object",
+        "doctrine/dbal": "Provides the timezone middleware to set the timezone of each database connection",
+        "doctrine/orm": "Registers the earth and inet types and the EARTH_BOX and EARTH_DISTANCE DQL functions",
+        "symfony/ai-mate": "Installs the rich-bundle agent skill so coding agents can build RICH applications",
+        "symfony/console": "Provides the ResultRenderer service to render handler results in console commands",
+        "symfony/lock": "Provides the LockTrait to acquire advisory locks in handlers",
         "symfony/maker-bundle": "Provides the make:rich-domain command to generate RICH domains",
         "symfony/security-bundle": "Provides an autowired TokenStorageInterface to extract authenticated users"
     },
@@ -63,5 +73,12 @@
     ],
     "config": {
         "sort-packages": true
+    },
+    "extra": {
+        "ai-mate": {
+            "skills": [
+                "skills"
+            ]
+        }
     }
 }

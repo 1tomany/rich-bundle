@@ -23,19 +23,20 @@ readonly class InputValueResolver implements ValueResolverInterface
      *
      * @return list<InputInterface<CommandInterface>>
      */
-    public function resolve(Request $request, ArgumentMetadata $argument): iterable
-    {
-        // Ensure the argument type can be resolved
+    #[\Override]
+    public function resolve(
+        Request $request,
+        ArgumentMetadata $argument,
+    ): iterable {
         $type = $this->getType($argument->getType());
 
         if (!$type) {
             return [];
         }
 
-        // Decode, denormalize, and validate the InputInterface argument
-        $input = $this->inputParser->parse($request, $type, validateInput: true);
-
-        return [$input];
+        return [
+            $this->inputParser->parse($request, $type, validateInput: true),
+        ];
     }
 
     /**
