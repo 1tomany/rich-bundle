@@ -111,8 +111,6 @@ readonly class InputParser implements InputParserInterface
                 if (isset($e) || !isset($requestData) || !is_array($requestData)) {
                     throw HttpException::create(400, sprintf('Parsing the request failed because the content could not be decoded as "%s".', $format), previous: $e ?? null);
                 }
-            } else {
-                $requestData = [];
             }
         }
 
@@ -122,22 +120,34 @@ readonly class InputParser implements InputParserInterface
             $routeParams = [];
         }
 
-        $requestData = new ParameterBag($requestData);
+        $requestData = new ParameterBag($requestData ?? []);
 
         // Read the properties from the class
         $class = new \ReflectionClass($type);
 
         foreach ($class->getProperties() as $property) {
-            // Skip properties that explicitly map nothing
+            // Skip properties that map nothing
             if ($this->mapsNothing($property)) {
                 continue;
             }
 
-            foreach ($this->findSources($property) as $mapping) {
+            foreach ($this->findMappings($property) as $mapping) {
                 $name = $mapping->getName($property->getName());
 
                 if ($mapping instanceof AbstractMappedRequestProperty && $mapping->all && !$this->isArrayProperty($property)) {
                     throw new RuntimeException(sprintf('Resolving the property "%s" failed because the "%s" attribute uses the "all" argument but the property is not an array.', $property->getName(), $mapping::class));
+                }
+
+                if ($mapping instanceof MapContainerParameter && $this->parameterBag->has($name)) {
+                    $this->appendProperty($property, $mapping, $this->parameterBag->get($name));
+                }
+
+                if ($mapping instanceof MapCurrentUser) {
+                    if (null === $this->tokenStorage) {
+                        throw new RuntimeException(sprintf('Resolving the property "%s" failed because the Symfony Security Bundle is not installed. Try running "composer require symfony/security-bundle".', $property->getName()));
+                    }
+
+                    $this->appendProperty($property, $mapping, $this->tokenStorage->getToken()?->getUser());
                 }
 
                 if ($mapping instanceof MapRequestAttribute) {
@@ -148,20 +158,12 @@ readonly class InputParser implements InputParserInterface
                     }
                 }
 
-                if ($mapping instanceof MapContainerParameter && $this->parameterBag->has($name)) {
-                    $this->appendProperty($property, $mapping, $this->parameterBag->get($name));
+                if ($mapping instanceof MapRequestClientIp) {
+                    $this->appendProperty($property, $mapping, $request->getClientIp());
                 }
 
                 if ($mapping instanceof MapRequestContent) {
                     $this->appendProperty($property, $mapping, $request->getContent());
-                }
-
-                if ($mapping instanceof MapRequestPayload) {
-                    if ($mapping->all) {
-                        $this->appendProperty($property, $mapping, $requestData->all());
-                    } elseif ($requestData->has($name)) {
-                        $this->appendProperty($property, $mapping, $requestData->get($name));
-                    }
                 }
 
                 if ($mapping instanceof MapRequestCookie) {
@@ -184,16 +186,19 @@ readonly class InputParser implements InputParserInterface
                     }
                 }
 
-                if ($mapping instanceof MapRequestClientIp) {
-                    $this->appendProperty($property, $mapping, $request->getClientIp());
+                if ($mapping instanceof MapRequestPayload) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $requestData->all());
+                    } elseif ($requestData->has($name)) {
+                        $this->appendProperty($property, $mapping, $requestData->get($name));
+                    }
                 }
 
                 if ($mapping instanceof MapRequestQuery) {
                     if ($mapping->all) {
                         $this->appendProperty($property, $mapping, $request->query->all());
                     } elseif ($request->query->has($name)) {
-                        // @see https://github.com/symfony/symfony/issues/62561
-                        $this->appendProperty($property, $mapping, $request->query->all()[$name]);
+                        $this->appendProperty($property, $mapping, $request->query->all()[$name]); // @see https://github.com/symfony/symfony/issues/62561
                     }
                 }
 
@@ -211,14 +216,6 @@ readonly class InputParser implements InputParserInterface
 
                 if ($mapping instanceof MapRouteParameter && isset($routeParams[$name])) {
                     $this->appendProperty($property, $mapping, $routeParams[$name]);
-                }
-
-                if ($mapping instanceof MapCurrentUser) {
-                    if (null === $this->tokenStorage) {
-                        throw new RuntimeException(sprintf('Resolving the property "%s" failed because the Symfony Security Bundle is not installed. Try running "composer require symfony/security-bundle".', $property->getName()));
-                    }
-
-                    $this->appendProperty($property, $mapping, $this->tokenStorage->getToken()?->getUser());
                 }
             }
         }
@@ -287,16 +284,16 @@ readonly class InputParser implements InputParserInterface
     /**
      * @return list<AbstractMappedProperty>
      */
-    private function findSources(
+    private function findMappings(
         \ReflectionProperty $property,
     ): array {
-        $propertySources = null;
+        $propertyMappings = null;
 
         foreach ($property->getAttributes(AbstractMappedProperty::class, \ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
-            $propertySources[] = $attribute->newInstance();
+            $propertyMappings[] = $attribute->newInstance();
         }
 
-        return $propertySources ?? [new MapRequestPayload()];
+        return $propertyMappings ?? [new MapRequestPayload()];
     }
 
     private function appendProperty(
