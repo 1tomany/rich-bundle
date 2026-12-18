@@ -298,24 +298,24 @@ readonly class InputParser implements InputParserInterface
 
     private function appendProperty(
         \ReflectionProperty $property,
-        AbstractMappedProperty $source,
+        AbstractMappedProperty $mapping,
         mixed $value,
     ): void {
-        // Ensure nullified sources support null property values
-        if ($source->nullify && !$property->getType()?->allowsNull()) {
+        // Ensure nullified mappings support null property values
+        if ($mapping->nullify && !$property->getType()?->allowsNull()) {
             throw HttpException::create(400, sprintf('Parsing the request failed because the property "%s" is not nullable.', $property->getName()));
         }
 
         // Apply any defined callback to the value first
-        if (is_callable($callback = $source->callback)) {
+        if (is_callable($callback = $mapping->callback)) {
             $value = call_user_func($callback, $value);
         }
 
-        // Trim the value if the source indicates to and it is a string
-        $value = $source->trim && is_string($value) ? trim($value) : $value;
+        // Trim the value if the mapping indicates to and it is a string
+        $value = $mapping->trim && is_string($value) ? trim($value) : $value;
 
         // Convert empty strings to NULL if required
-        if ($source->nullify && is_string($value)) {
+        if ($mapping->nullify && is_string($value)) {
             $value = '' === $value ? null : $value;
         }
 
