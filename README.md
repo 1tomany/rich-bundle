@@ -59,7 +59,7 @@ The bundle works without any configuration. To change the defaults below, create
 ```yaml
 onetomany_rich:
     doctrine:
-        timezone: 'UTC'
+        timezone: null
     request_listener:
         accept_formats: ['json', 'xml']
         content_type_formats: ['form', 'json']
