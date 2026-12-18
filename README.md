@@ -61,9 +61,9 @@ onetomany_rich:
     doctrine:
         timezone: null
     request_listener:
-        accept_formats: ["json", "xml"]
-        content_type_formats: ["form", "json"]
-        serialized_uri_prefix: "/api"
+        accept_formats: ['json', 'xml']
+        content_type_formats: ['form', 'json']
+        serialized_uri_prefix: '/api'
 ```
 
 - `doctrine.timezone` When set to a valid timezone identifier, like `America/Chicago`, a Doctrine DBAL middleware sets the timezone of each new database connection by running `SET timezone = 'America/Chicago'`. This statement is specific to PostgreSQL, so the middleware is disabled by default. An invalid timezone throws an exception when the configuration is loaded.
