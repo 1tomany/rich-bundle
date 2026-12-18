@@ -133,92 +133,92 @@ readonly class InputParser implements InputParserInterface
                 continue;
             }
 
-            foreach ($this->findSources($property) as $source) {
-                $name = $source->getName($property->getName());
+            foreach ($this->findSources($property) as $mapping) {
+                $name = $mapping->getName($property->getName());
 
-                if ($source instanceof AbstractMappedRequestProperty && $source->all && !$this->isArrayProperty($property)) {
-                    throw new RuntimeException(sprintf('Resolving the property "%s" failed because the "%s" attribute uses the "all" argument but the property is not an array.', $property->getName(), $source::class));
+                if ($mapping instanceof AbstractMappedRequestProperty && $mapping->all && !$this->isArrayProperty($property)) {
+                    throw new RuntimeException(sprintf('Resolving the property "%s" failed because the "%s" attribute uses the "all" argument but the property is not an array.', $property->getName(), $mapping::class));
                 }
 
-                if ($source instanceof MapRequestAttribute) {
-                    if ($source->all) {
-                        $this->appendProperty($property, $source, $request->attributes->all());
+                if ($mapping instanceof MapRequestAttribute) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $request->attributes->all());
                     } elseif ($request->attributes->has($name)) {
-                        $this->appendProperty($property, $source, $request->attributes->get($name));
+                        $this->appendProperty($property, $mapping, $request->attributes->get($name));
                     }
                 }
 
-                if ($source instanceof MapContainerParameter && $this->parameterBag->has($name)) {
-                    $this->appendProperty($property, $source, $this->parameterBag->get($name));
+                if ($mapping instanceof MapContainerParameter && $this->parameterBag->has($name)) {
+                    $this->appendProperty($property, $mapping, $this->parameterBag->get($name));
                 }
 
-                if ($source instanceof MapRequestContent) {
-                    $this->appendProperty($property, $source, $request->getContent());
+                if ($mapping instanceof MapRequestContent) {
+                    $this->appendProperty($property, $mapping, $request->getContent());
                 }
 
-                if ($source instanceof MapRequestPayload) {
-                    if ($source->all) {
-                        $this->appendProperty($property, $source, $requestData->all());
+                if ($mapping instanceof MapRequestPayload) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $requestData->all());
                     } elseif ($requestData->has($name)) {
-                        $this->appendProperty($property, $source, $requestData->get($name));
+                        $this->appendProperty($property, $mapping, $requestData->get($name));
                     }
                 }
 
-                if ($source instanceof MapRequestCookie) {
-                    if ($source->all) {
-                        $this->appendProperty($property, $source, $request->cookies->all());
+                if ($mapping instanceof MapRequestCookie) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $request->cookies->all());
                     } elseif ($request->cookies->has($name)) {
-                        $this->appendProperty($property, $source, $request->cookies->get($name));
+                        $this->appendProperty($property, $mapping, $request->cookies->get($name));
                     }
                 }
 
-                if ($source instanceof MapRequestFile && $request->files->has($name)) {
-                    $this->appendProperty($property, $source, $request->files->get($name));
+                if ($mapping instanceof MapRequestFile && $request->files->has($name)) {
+                    $this->appendProperty($property, $mapping, $request->files->get($name));
                 }
 
-                if ($source instanceof MapRequestHeader) {
-                    if ($source->all) {
-                        $this->appendProperty($property, $source, $request->headers->all());
+                if ($mapping instanceof MapRequestHeader) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $request->headers->all());
                     } elseif ($request->headers->has($name)) {
-                        $this->appendProperty($property, $source, $request->headers->get($name));
+                        $this->appendProperty($property, $mapping, $request->headers->get($name));
                     }
                 }
 
-                if ($source instanceof MapRequestClientIp) {
-                    $this->appendProperty($property, $source, $request->getClientIp());
+                if ($mapping instanceof MapRequestClientIp) {
+                    $this->appendProperty($property, $mapping, $request->getClientIp());
                 }
 
-                if ($source instanceof MapRequestQuery) {
-                    if ($source->all) {
-                        $this->appendProperty($property, $source, $request->query->all());
+                if ($mapping instanceof MapRequestQuery) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $request->query->all());
                     } elseif ($request->query->has($name)) {
                         // @see https://github.com/symfony/symfony/issues/62561
-                        $this->appendProperty($property, $source, $request->query->all()[$name]);
+                        $this->appendProperty($property, $mapping, $request->query->all()[$name]);
                     }
                 }
 
-                if ($source instanceof MapRequestServer) {
-                    if ($source->all) {
-                        $this->appendProperty($property, $source, $request->server->all());
+                if ($mapping instanceof MapRequestServer) {
+                    if ($mapping->all) {
+                        $this->appendProperty($property, $mapping, $request->server->all());
                     } elseif ($request->server->has($name = strtoupper($name))) {
-                        $this->appendProperty($property, $source, $request->server->get($name));
+                        $this->appendProperty($property, $mapping, $request->server->get($name));
                     }
                 }
 
-                if ($source instanceof MapRequestUri) {
-                    $this->appendProperty($property, $source, $request->getUri());
+                if ($mapping instanceof MapRequestUri) {
+                    $this->appendProperty($property, $mapping, $request->getUri());
                 }
 
-                if ($source instanceof MapRouteParameter && isset($routeParams[$name])) {
-                    $this->appendProperty($property, $source, $routeParams[$name]);
+                if ($mapping instanceof MapRouteParameter && isset($routeParams[$name])) {
+                    $this->appendProperty($property, $mapping, $routeParams[$name]);
                 }
 
-                if ($source instanceof MapCurrentUser) {
+                if ($mapping instanceof MapCurrentUser) {
                     if (null === $this->tokenStorage) {
                         throw new RuntimeException(sprintf('Resolving the property "%s" failed because the Symfony Security Bundle is not installed. Try running "composer require symfony/security-bundle".', $property->getName()));
                     }
 
-                    $this->appendProperty($property, $source, $this->tokenStorage->getToken()?->getUser());
+                    $this->appendProperty($property, $mapping, $this->tokenStorage->getToken()?->getUser());
                 }
             }
         }
