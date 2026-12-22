@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('DoctrineTests')]
 final class TimezoneMiddlewareTest extends TestCase
 {
     public function testWrappingDriverReturnsTimezoneDriver(): void

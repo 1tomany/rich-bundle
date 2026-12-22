@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('DoctrineTests')]
 final class EarthTypeTest extends TestCase
 {
     public function testGettingName(): void

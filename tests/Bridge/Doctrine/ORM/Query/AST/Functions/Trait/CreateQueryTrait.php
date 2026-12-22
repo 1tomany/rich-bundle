@@ -21,7 +21,10 @@ trait CreateQueryTrait
             Type::addType(EarthType::NAME, EarthType::class);
         }
 
-        $config = ORMSetup::createAttributeMetadataConfiguration([dirname(__DIR__, 5).'/Fixtures/Entity'], true);
+        $config = ORMSetup::createAttributeMetadataConfiguration(
+            [dirname(__DIR__, 5).'/Fixtures/Entity'], isDevMode: true,
+        );
+
         $config->enableNativeLazyObjects(true);
         $config->addCustomNumericFunction('EARTH_BOX', EarthBoxFunction::class);
         $config->addCustomNumericFunction('EARTH_DISTANCE', EarthDistanceFunction::class);

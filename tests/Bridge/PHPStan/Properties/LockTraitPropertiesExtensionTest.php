@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('PHPStanTests')]
 final class LockTraitPropertiesExtensionTest extends PHPStanTestCase
 {
     /**

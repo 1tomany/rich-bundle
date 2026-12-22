@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('DoctrineTests')]
 final class EarthBoxFunctionTest extends TestCase
 {
     use CreateQueryTrait;

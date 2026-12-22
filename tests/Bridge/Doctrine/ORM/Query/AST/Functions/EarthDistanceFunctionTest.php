@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('DoctrineTests')]
 final class EarthDistanceFunctionTest extends TestCase
 {
     use CreateQueryTrait;
@@ -19,7 +20,7 @@ final class EarthDistanceFunctionTest extends TestCase
     public function testGettingSqlRequiresParsing(): void
     {
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('The "EARTH_DISTANCE" function must be parsed before it can generate any SQL.');
+        $this->expectExceptionMessageIs('The "EARTH_DISTANCE" function must be parsed before it can generate any SQL.');
 
         new EarthDistanceFunction('EARTH_DISTANCE')->getSql($this->createStub(SqlWalker::class));
     }
@@ -27,7 +28,7 @@ final class EarthDistanceFunctionTest extends TestCase
     public function testParsingRequiresLatitudeAndLongitude(): void
     {
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('[Syntax Error]');
+        $this->expectExceptionMessageIsOrContains('[Syntax Error]');
 
         $this->createQuery('SELECT EARTH_DISTANCE(l.earth, :latitude) FROM OneToMany\RichBundle\Tests\Bridge\Doctrine\Fixtures\Entity\Location l')->getSQL();
     }
@@ -35,7 +36,7 @@ final class EarthDistanceFunctionTest extends TestCase
     public function testParsingRequiresEarthColumnPathExpression(): void
     {
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('[Syntax Error]');
+        $this->expectExceptionMessageIsOrContains('[Syntax Error]');
 
         $this->createQuery('SELECT EARTH_DISTANCE(:earth, :latitude, :longitude) FROM OneToMany\RichBundle\Tests\Bridge\Doctrine\Fixtures\Entity\Location l')->getSQL();
     }

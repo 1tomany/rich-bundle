@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('DoctrineTests')]
 final class TimezoneDriverTest extends TestCase
 {
     public function testConstructorRequiresValidTimezone(): void
