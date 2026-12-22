@@ -14,7 +14,7 @@ onetomany_rich:
         serialized_uri_prefix: '/api'
 ```
 
-- `doctrine.timezone` A valid timezone identifier, e.g. `America/Chicago`. A DBAL middleware runs `SET timezone = '...'` on each new PostgreSQL connection and ignores other databases. Set it to `null` to disable the middleware.
+- `doctrine.timezone` A valid timezone identifier, e.g. `America/Chicago`. Defaults to `UTC`. A DBAL middleware runs `SET timezone = '...'` on each new PostgreSQL connection and ignores other databases. Set it to `null` to disable the middleware.
 - `request_listener.accept_formats` The response formats the server supports. A request whose preferred format isn't in this list gets a 406.
 - `request_listener.content_type_formats` The request body formats the server accepts. Any other format gets a 415.
 - `request_listener.serialized_uri_prefix` The two header checks above apply only to URIs that start with this prefix. Exceptions thrown on these URIs are serialized into the response format. A `ResultInterface` returned from any controller is always serialized, whatever the URI.
