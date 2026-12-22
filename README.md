@@ -42,13 +42,13 @@ Each handler should contain the business logic necessary to handle the command p
 
 Install the bundle using Composer:
 
-```shell
+```sh
 composer require 1tomany/rich-bundle
 ```
 
 The bundle integrates with the [Symfony Maker Bundle](https://symfony.com/bundles/SymfonyMakerBundle/current/index.html) to generate domains. Install it as well if you haven't already:
 
-```shell
+```sh
 composer require --dev symfony/maker-bundle
 ```
 
@@ -59,7 +59,7 @@ The bundle works without any configuration. To change the defaults below, create
 ```yaml
 onetomany_rich:
     doctrine:
-        timezone: null
+        timezone: 'UTC'
     request_listener:
         accept_formats: ['json', 'xml']
         content_type_formats: ['form', 'json']
@@ -90,7 +90,7 @@ It's easiest to think of a domain as being related to each of your "primary" ent
 
 Use the following command to create a domain named `Account` in your application:
 
-```shell
+```sh
 php bin/console make:rich-domain Account
 ```
 
@@ -715,7 +715,7 @@ curl --location 'https://localhost:8000/api/accounts' \
 
 This bundle ships an agent skill in [`skills/rich-bundle`](skills/rich-bundle/SKILL.md) that teaches coding agents how to build RICH domains. It is declared as a [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate/skills.html) extension, so applications using Mate install it as `mate-rich-bundle` when they run `vendor/bin/mate discover`:
 
-```shell
+```sh
 composer require --dev symfony/ai-mate
 vendor/bin/mate init
 vendor/bin/mate discover
