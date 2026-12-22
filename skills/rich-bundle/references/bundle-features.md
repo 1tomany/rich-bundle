@@ -51,6 +51,8 @@ $lock = $this->acquireLock(sprintf('account-%d', $command->accountId));
 
 Always assign the returned lock to a variable: the method is `#[\NoDiscard]`, and the lock is released when the object is destroyed. Pass `block: false` to fail immediately instead of waiting. If the lock can't be acquired, the method throws `LockAcquiringException`.
 
+If PHPStan reports that `$lockFactory` is never read, enable the bundle's PHPStan extension: install `phpstan/extension-installer`, or add `vendor/1tomany/rich-bundle/extension.neon` to the `includes` in the PHPStan configuration file. Don't ignore the error.
+
 ## Authentication failures (`OneToMany\RichBundle\Security\FailureHandlerTrait`)
 
 Use this trait in a custom Symfony authenticator to implement `onAuthenticationFailure()`. It throws a 401 HTTP exception instead of returning a response, so the bundle formats authentication errors the same way as every other API error.

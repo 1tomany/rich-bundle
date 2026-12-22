@@ -82,6 +82,21 @@ If the [Doctrine Bundle](https://symfony.com/bundles/DoctrineBundle/current/inde
 - `EARTH_BOX(column, latitude, longitude, size)` A DQL function that compiles to `column <@ earth_box(ll_to_earth(latitude, longitude), size)`.
 - `EARTH_DISTANCE(column, latitude, longitude)` A DQL function that compiles to `earth_distance(column, ll_to_earth(latitude, longitude))`.
 
+#### PHPStan integration
+
+PHPStan reports the `$lockFactory` property of a class that uses the `LockTrait` as never read because it does not analyze the trait in your `vendor/` directory. The bundle includes a PHPStan extension that fixes this. It is enabled automatically if you install the [PHPStan extension installer](https://github.com/phpstan/extension-installer):
+
+```sh
+composer require --dev phpstan/extension-installer
+```
+
+Otherwise, include it in your PHPStan configuration file:
+
+```yaml
+includes:
+    - vendor/1tomany/rich-bundle/extension.neon
+```
+
 ### Create the domain structure
 
 Next, you'll need to create the directory structure for your first domain. There is no strict definition on what a domain is, other than a set of features that are closely related.

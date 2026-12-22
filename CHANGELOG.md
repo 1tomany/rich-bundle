@@ -11,3 +11,4 @@
     ```
 
 - Only set the timezone on PostgreSQL connections
+- Add a PHPStan extension so the `$lockFactory` property of classes that use `LockTrait` is not reported as never read
