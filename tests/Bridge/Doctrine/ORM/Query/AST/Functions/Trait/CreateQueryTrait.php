@@ -26,11 +26,8 @@ trait CreateQueryTrait
         $config->addCustomNumericFunction('EARTH_BOX', EarthBoxFunction::class);
         $config->addCustomNumericFunction('EARTH_DISTANCE', EarthDistanceFunction::class);
 
-        // The server version lets DBAL select the platform without connecting to a database
-        $connection = DriverManager::getConnection([
-            'driver' => 'pdo_pgsql',
-            'serverVersion' => '17',
-        ], $config);
+        // Setting the server version allows DBAL to select the platform without opening a connection
+        $connection = DriverManager::getConnection(['driver' => 'pdo_pgsql', 'serverVersion' => '17'], $config);
 
         return new EntityManager($connection, $config)->createQuery($dql);
     }

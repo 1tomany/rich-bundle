@@ -19,7 +19,7 @@ final class EarthBoxFunctionTest extends TestCase
     public function testGettingSqlRequiresParsing(): void
     {
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('The "EARTH_BOX" function must be parsed before it can generate any SQL.');
+        $this->expectExceptionMessageIs('The "EARTH_BOX" function must be parsed before it can generate any SQL.');
 
         new EarthBoxFunction('EARTH_BOX')->getSql($this->createStub(SqlWalker::class));
     }
@@ -27,7 +27,7 @@ final class EarthBoxFunctionTest extends TestCase
     public function testParsingRequiresBoxSize(): void
     {
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('[Syntax Error]');
+        $this->expectExceptionMessageIsOrContains('[Syntax Error]');
 
         $this->createQuery('SELECT l FROM OneToMany\RichBundle\Tests\Bridge\Doctrine\Fixtures\Entity\Location l WHERE EARTH_BOX(l.earth, :latitude, :longitude) = true')->getSQL();
     }
@@ -35,7 +35,7 @@ final class EarthBoxFunctionTest extends TestCase
     public function testParsingRequiresEarthColumnPathExpression(): void
     {
         $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('[Syntax Error]');
+        $this->expectExceptionMessageIsOrContains('[Syntax Error]');
 
         $this->createQuery('SELECT l FROM OneToMany\RichBundle\Tests\Bridge\Doctrine\Fixtures\Entity\Location l WHERE EARTH_BOX(:earth, :latitude, :longitude, :size) = true')->getSQL();
     }

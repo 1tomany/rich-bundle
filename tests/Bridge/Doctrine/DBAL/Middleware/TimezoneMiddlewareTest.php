@@ -25,7 +25,10 @@ final class TimezoneMiddlewareTest extends TestCase
     public function testWrappingDriverUsesUtcByDefault(): void
     {
         $connection = $this->createMock(Connection::class);
-        $connection->method('quote')->willReturnCallback(fn (string $value): string => "'{$value}'");
+
+        $connection
+            ->method('quote')
+            ->willReturnCallback(fn (string $value): string => "'{$value}'");
 
         $connection
             ->expects($this->once())
@@ -34,8 +37,14 @@ final class TimezoneMiddlewareTest extends TestCase
             ->willReturn(0);
 
         $driver = $this->createStub(Driver::class);
-        $driver->method('connect')->willReturn($connection);
-        $driver->method('getDatabasePlatform')->willReturn(new PostgreSQLPlatform());
+
+        $driver
+            ->method('connect')
+            ->willReturn($connection);
+
+        $driver
+            ->method('getDatabasePlatform')
+            ->willReturn(new PostgreSQLPlatform());
 
         new TimezoneMiddleware()->wrap($driver)->connect([]);
     }

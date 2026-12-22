@@ -46,7 +46,7 @@ final class EarthTypeTest extends TestCase
     public function testConvertingToPhpValueRequiresStringOfThreeNumericElements(mixed $value): void
     {
         $this->expectException(ConversionException::class);
-        $this->expectExceptionMessage('Type "earth" requires a string of exactly three numeric elements formatted as "(x, y, z)".');
+        $this->expectExceptionMessageIs('Type "earth" requires a string of exactly three numeric elements formatted as "(x, y, z)".');
 
         new EarthType()->convertToPHPValue($value, new PostgreSQLPlatform());
     }
@@ -81,7 +81,7 @@ final class EarthTypeTest extends TestCase
     public function testConvertingToDatabaseValueRequiresListOfThreeNumericElements(mixed $value): void
     {
         $this->expectException(ConversionException::class);
-        $this->expectExceptionMessage('Type "earth" requires a list of exactly three numeric elements.');
+        $this->expectExceptionMessageIs('Type "earth" requires a list of exactly three numeric elements.');
 
         new EarthType()->convertToDatabaseValue($value, new PostgreSQLPlatform());
     }
