@@ -66,7 +66,7 @@ onetomany_rich:
         serialized_uri_prefix: '/api'
 ```
 
-- `doctrine.timezone` When set to a valid timezone identifier, like `America/Chicago`, a Doctrine DBAL middleware sets the timezone of each new database connection by running `SET timezone = 'America/Chicago'`. This statement is specific to PostgreSQL, so the middleware is disabled by default. An invalid timezone throws an exception when the configuration is loaded.
+- `doctrine.timezone` A Doctrine DBAL middleware sets the timezone of each new PostgreSQL connection to this value by running `SET timezone = 'UTC'`. It can be any valid timezone identifier, like `America/Chicago`. Connections to other databases are not changed. Set the value to `null` to disable the middleware. An invalid timezone throws an exception when the configuration is loaded.
 - `request_listener.accept_formats` The formats the server can respond with. A request whose `Accept` header prefers a different format is rejected with a `406 Not Acceptable` response. The first format is used when the client does not prefer any of them.
 - `request_listener.content_type_formats` The formats the server can decode. A request whose `Content-Type` header is a different format is rejected with a `415 Unsupported Media Type` response.
 - `request_listener.serialized_uri_prefix` The `Accept` and `Content-Type` headers are only checked for requests whose URI starts with this prefix. Exceptions thrown during these requests are also serialized into the response format, and responses include a `Vary: Accept` header. The prefix must start with a forward slash.

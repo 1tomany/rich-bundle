@@ -5,6 +5,7 @@ namespace OneToMany\RichBundle\Tests\Bridge\Doctrine\DBAL\Middleware;
 use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\Driver\Connection;
 use Doctrine\DBAL\Exception\InvalidArgumentException;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware\TimezoneDriver;
 use OneToMany\RichBundle\Bridge\Doctrine\DBAL\Middleware\TimezoneMiddleware;
 use PHPUnit\Framework\Attributes\Group;
@@ -34,6 +35,7 @@ final class TimezoneMiddlewareTest extends TestCase
 
         $driver = $this->createStub(Driver::class);
         $driver->method('connect')->willReturn($connection);
+        $driver->method('getDatabasePlatform')->willReturn(new PostgreSQLPlatform());
 
         new TimezoneMiddleware()->wrap($driver)->connect([]);
     }
