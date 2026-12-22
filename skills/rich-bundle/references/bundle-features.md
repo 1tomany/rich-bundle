@@ -7,11 +7,11 @@ The bundle works without any configuration. To change the defaults, edit `config
 ```yaml
 onetomany_rich:
     doctrine:
-        timezone: null
+        timezone: 'UTC'
     request_listener:
-        accept_formats: ["json", "xml"]
-        content_type_formats: ["form", "json"]
-        serialized_uri_prefix: "/api"
+        accept_formats: ['json', 'xml']
+        content_type_formats: ['form', 'json']
+        serialized_uri_prefix: '/api'
 ```
 
 - `doctrine.timezone` A valid timezone identifier, e.g. `America/Chicago`. When set, a DBAL middleware runs `SET timezone = '...'` on each new connection. This is PostgreSQL only.
