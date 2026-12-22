@@ -8,6 +8,7 @@ use Doctrine\DBAL\Driver\Connection;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
 use Doctrine\DBAL\Exception\InvalidArgumentException;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 
 use function in_array;
 use function sprintf;
@@ -39,6 +40,10 @@ final class TimezoneDriver extends AbstractDriverMiddleware
         #[\SensitiveParameter] array $params,
     ): Connection {
         $connection = parent::connect($params);
+
+        if (!$this->getDatabasePlatform($connection) instanceof PostgreSQLPlatform) {
+            return $connection;
+        }
 
         try {
             $connection->exec(sprintf('SET timezone = %s', $connection->quote($this->timezone)));

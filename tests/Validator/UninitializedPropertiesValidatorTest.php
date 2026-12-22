@@ -60,12 +60,17 @@ final class UninitializedPropertiesValidatorTest extends ConstraintValidatorTest
 
     public function testObjectWithInitializedPropertiesIsValid(): void
     {
-        $input = new class('Vic', 'vcherubini@gmail.com') implements InputInterface {
+        $input = new class(
+            'Vic Cherubini',
+            'vcherubini@gmail.com',
+        ) implements InputInterface {
             public string $name;
             public string $email;
 
-            public function __construct(string $name, string $email)
-            {
+            public function __construct(
+                string $name,
+                string $email,
+            ) {
                 $this->name = $name;
                 $this->email = $email;
             }

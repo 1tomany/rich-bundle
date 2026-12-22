@@ -79,6 +79,11 @@
             "skills": [
                 "skills"
             ]
+        },
+        "phpstan": {
+            "includes": [
+                "extension.neon"
+            ]
         }
     }
 }

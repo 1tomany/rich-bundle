@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('UnitTests')]
 #[Group('BridgeTests')]
+#[Group('DoctrineTests')]
 final class InetTypeTest extends TestCase
 {
     public function testGettingSqlDeclaration(): void

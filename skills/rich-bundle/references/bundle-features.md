@@ -7,14 +7,14 @@ The bundle works without any configuration. To change the defaults, edit `config
 ```yaml
 onetomany_rich:
     doctrine:
-        timezone: null
+        timezone: 'UTC'
     request_listener:
-        accept_formats: ["json", "xml"]
-        content_type_formats: ["form", "json"]
-        serialized_uri_prefix: "/api"
+        accept_formats: ['json', 'xml']
+        content_type_formats: ['form', 'json']
+        serialized_uri_prefix: '/api'
 ```
 
-- `doctrine.timezone` A valid timezone identifier, e.g. `America/Chicago`. When set, a DBAL middleware runs `SET timezone = '...'` on each new connection. This is PostgreSQL only.
+- `doctrine.timezone` A valid timezone identifier, e.g. `America/Chicago`. Defaults to `UTC`. A DBAL middleware runs `SET timezone = '...'` on each new PostgreSQL connection and ignores other databases. Set it to `null` to disable the middleware.
 - `request_listener.accept_formats` The response formats the server supports. A request whose preferred format isn't in this list gets a 406.
 - `request_listener.content_type_formats` The request body formats the server accepts. Any other format gets a 415.
 - `request_listener.serialized_uri_prefix` The two header checks above apply only to URIs that start with this prefix. Exceptions thrown on these URIs are serialized into the response format. A `ResultInterface` returned from any controller is always serialized, whatever the URI.
@@ -50,6 +50,8 @@ $lock = $this->acquireLock(sprintf('account-%d', $command->accountId));
 ```
 
 Always assign the returned lock to a variable: the method is `#[\NoDiscard]`, and the lock is released when the object is destroyed. Pass `block: false` to fail immediately instead of waiting. If the lock can't be acquired, the method throws `LockAcquiringException`.
+
+If PHPStan reports that `$lockFactory` is never read, enable the bundle's PHPStan extension: install `phpstan/extension-installer`, or add `vendor/1tomany/rich-bundle/extension.neon` to the `includes` in the PHPStan configuration file. Don't ignore the error.
 
 ## Authentication failures (`OneToMany\RichBundle\Security\FailureHandlerTrait`)
 
