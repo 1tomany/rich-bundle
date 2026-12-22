@@ -42,13 +42,13 @@ Each handler should contain the business logic necessary to handle the command p
 
 Install the bundle using Composer:
 
-```shell
+```sh
 composer require 1tomany/rich-bundle
 ```
 
 The bundle integrates with the [Symfony Maker Bundle](https://symfony.com/bundles/SymfonyMakerBundle/current/index.html) to generate domains. Install it as well if you haven't already:
 
-```shell
+```sh
 composer require --dev symfony/maker-bundle
 ```
 
@@ -59,14 +59,14 @@ The bundle works without any configuration. To change the defaults below, create
 ```yaml
 onetomany_rich:
     doctrine:
-        timezone: null
+        timezone: 'UTC'
     request_listener:
-        accept_formats: ["json", "xml"]
-        content_type_formats: ["form", "json"]
-        serialized_uri_prefix: "/api"
+        accept_formats: ['json', 'xml']
+        content_type_formats: ['form', 'json']
+        serialized_uri_prefix: '/api'
 ```
 
-- `doctrine.timezone` When set to a valid timezone identifier, like `America/Chicago`, a Doctrine DBAL middleware sets the timezone of each new database connection by running `SET timezone = 'America/Chicago'`. This statement is specific to PostgreSQL, so the middleware is disabled by default. An invalid timezone throws an exception when the configuration is loaded.
+- `doctrine.timezone` A Doctrine DBAL middleware sets the timezone of each new PostgreSQL connection to this value by running `SET timezone = 'UTC'`. It can be any valid timezone identifier, like `America/Chicago`. Connections to other databases are not changed. Set the value to `null` to disable the middleware. An invalid timezone throws an exception when the configuration is loaded.
 - `request_listener.accept_formats` The formats the server can respond with. A request whose `Accept` header prefers a different format is rejected with a `406 Not Acceptable` response. The first format is used when the client does not prefer any of them.
 - `request_listener.content_type_formats` The formats the server can decode. A request whose `Content-Type` header is a different format is rejected with a `415 Unsupported Media Type` response.
 - `request_listener.serialized_uri_prefix` The `Accept` and `Content-Type` headers are only checked for requests whose URI starts with this prefix. Exceptions thrown during these requests are also serialized into the response format, and responses include a `Vary: Accept` header. The prefix must start with a forward slash.
@@ -82,6 +82,21 @@ If the [Doctrine Bundle](https://symfony.com/bundles/DoctrineBundle/current/inde
 - `EARTH_BOX(column, latitude, longitude, size)` A DQL function that compiles to `column <@ earth_box(ll_to_earth(latitude, longitude), size)`.
 - `EARTH_DISTANCE(column, latitude, longitude)` A DQL function that compiles to `earth_distance(column, ll_to_earth(latitude, longitude))`.
 
+#### PHPStan integration
+
+PHPStan reports the `$lockFactory` property of a class that uses the `LockTrait` as never read because it does not analyze the trait in your `vendor/` directory. The bundle includes a PHPStan extension that fixes this. It is enabled automatically if you install the [PHPStan extension installer](https://github.com/phpstan/extension-installer):
+
+```sh
+composer require --dev phpstan/extension-installer
+```
+
+Otherwise, include it in your PHPStan configuration file:
+
+```yaml
+includes:
+    - vendor/1tomany/rich-bundle/extension.neon
+```
+
 ### Create the domain structure
 
 Next, you'll need to create the directory structure for your first domain. There is no strict definition on what a domain is, other than a set of features that are closely related.
@@ -90,7 +105,7 @@ It's easiest to think of a domain as being related to each of your "primary" ent
 
 Use the following command to create a domain named `Account` in your application:
 
-```shell
+```sh
 php bin/console make:rich-domain Account
 ```
 
@@ -715,7 +730,7 @@ curl --location 'https://localhost:8000/api/accounts' \
 
 This bundle ships an agent skill in [`skills/rich-bundle`](skills/rich-bundle/SKILL.md) that teaches coding agents how to build RICH domains. It is declared as a [Symfony AI Mate](https://symfony.com/doc/current/ai/components/mate/skills.html) extension, so applications using Mate install it as `mate-rich-bundle` when they run `vendor/bin/mate discover`:
 
-```shell
+```sh
 composer require --dev symfony/ai-mate
 vendor/bin/mate init
 vendor/bin/mate discover

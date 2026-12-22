@@ -142,7 +142,7 @@ Create a Doctrine repository only when a handler needs one. When you do, impleme
 
 ## Other bundle features
 
-Configuration, the Doctrine `earth`/`inet` types and DQL functions, Symfony Form integration, `LockTrait`, and `FailureHandlerTrait` are described in [references/bundle-features.md](references/bundle-features.md).
+Configuration, the PostgreSQL connection timezone (UTC by default), the Doctrine `earth`/`inet` types and DQL functions, Symfony Form integration, `LockTrait`, and `FailureHandlerTrait` are described in [references/bundle-features.md](references/bundle-features.md).
 
 ## Checklist before finishing
 

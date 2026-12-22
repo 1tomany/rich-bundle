@@ -77,9 +77,26 @@ final class RichBundleTest extends TestCase
         $this->assertEquals('America/Chicago', $definition->getArgument('$timezone'));
     }
 
-    public function testLoadingExtensionDoesNotRegisterTimezoneMiddlewareWhenTimezoneIsNotConfigured(): void
+    public function testLoadingExtensionRegistersTimezoneMiddlewareWithUtcWhenTimezoneIsNotConfigured(): void
     {
-        $this->assertFalse($this->loadExtension([])->hasDefinition(TimezoneMiddleware::class));
+        $container = $this->loadExtension([]);
+        $this->assertTrue($container->hasDefinition(TimezoneMiddleware::class));
+
+        $definition = $container->getDefinition(TimezoneMiddleware::class);
+
+        $this->assertTrue($definition->hasTag('doctrine.middleware'));
+        $this->assertEquals('UTC', $definition->getArgument('$timezone'));
+    }
+
+    public function testLoadingExtensionDoesNotRegisterTimezoneMiddlewareWhenTimezoneIsNull(): void
+    {
+        $container = $this->loadExtension([], [
+            'doctrine' => [
+                'timezone' => null,
+            ],
+        ]);
+
+        $this->assertFalse($container->hasDefinition(TimezoneMiddleware::class));
     }
 
     public function testLoadingExtensionRequiresValidTimezone(): void

@@ -1,0 +1,5 @@
+services:
+    -
+        class: OneToMany\RichBundle\Bridge\PHPStan\Properties\LockTraitPropertiesExtension
+        tags:
+            - phpstan.properties.readWriteExtension
